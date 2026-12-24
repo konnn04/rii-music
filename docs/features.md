@@ -60,4 +60,5 @@
 ## Integrations
 
 - Discord "Listening to…" status with a one-line agent, nothing to install ([discord.md](discord.md)).
-- HTTP API with personal tokens, OpenAPI docs and a one-file TypeScript client ([api.md](api.md)), including streaming any YouTube video's audio without downloading it (for bots).
+- HTTP API for other services: admins create API apps (client ID + secret → 1-hour tokens limited to scopes, working in one account's library), OpenAPI docs and a one-file TypeScript client ([api.md](api.md)), including streaming any YouTube video's audio without downloading it (for bots).
+- Spotify links (track, album, playlist, artist) in Downloads and the API: songs are read from Spotify's public embed page and matched on YouTube Music; albums and playlists can become playlists; admins review the matches.

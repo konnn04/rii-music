@@ -62,6 +62,12 @@ Name, description and logo are stored in settings and injected into `index.html`
 
 Discord only accepts presence through local IPC on the user's machine. In the browser, the player posts now-playing to the server (`/api/nowplaying`, 60 s heartbeat) when the user enabled it; an agent on the desktop polls `/api/agent/nowplaying` and talks to the Discord pipe/socket. Agents: `/agent.ps1` (PowerShell 5.1+, nothing to install) and `/agent.sh` (sh + python3), generated with the server URL; the token is prompted for and stored locally, never put in a URL. The Go binary's `discord-agent` subcommand is the exe fallback. In the desktop app (`desktop/`), the local Go sidecar exposes `/__rii/discord` in both Local and Client modes and talks directly to the local Discord IPC (using YouTube thumbnails for cover art), so no separate agent or token is needed. The fallback art asset key is `riimusic`.
 
+## API apps and Spotify links
+
+`apps.go`: `api_apps` (client ID, sha256 of the secret, scopes, the user it acts as) and `app_tokens` (sha256 of `riiat_…` access tokens, 1 hour). `POST /api/oauth/token` implements client_credentials (form, JSON or Basic; `scope` narrows). `requireAuth` checks app tokens first: the route pattern the mux matched (`r.Pattern`) must be in `appRouteScopes` under one of the token's scopes (default deny; admin routes are never listed). Resolved tokens are cached 30 s; disabling an app, changing its scopes or user, or rotating the secret deletes its tokens. Personal `api` tokens are no longer issued; existing ones still authenticate.
+
+`spotify.go`: `parseSpotifyRef` accepts open.spotify.com links and `spotify:` URIs; `spotifyEmbed` reads `__NEXT_DATA__` from `open.spotify.com/embed/<kind>/<id>` (title, artists, duration; `trackList` for albums, playlists and artists). Download jobs carry `spotify:<kind>:<id>`: list kinds expand into one `spotify:track:` job per song, and a track job is matched by `matchSpotify` (YouTube Music songs, then videos; score = 45 % title, 30 % artists, 25 % duration, accepted from 0.6) before the normal pipeline. `spotify_tracks` is both the admins' conversion log and the cache (failures retried after a day; admins can reset a match).
+
 ## API docs
 
 The `apiDocs` table in `docs.go` generates OpenAPI 3.1 at `/api/openapi.json`; `/docs` renders it. `TestDocsMatchRoutes` fails if a documented endpoint is not routed, so add a row when you add an endpoint. The TypeScript client is `internal/server/client.ts`.

@@ -41,6 +41,7 @@ internal/discordrpc         Discord IPC client + polling agent (exe fallback for
 internal/server/            HTTP API (net/http 1.22 routing), one file per area:
   server.go                   routes, middleware, CORS, static/SPA serving
   auth.go tokens.go mail.go   accounts, sessions, OTP, API/agent tokens, SMTP
+  apps.go spotify.go         API apps (client credentials → scoped tokens), Spotify links → YouTube Music matches
   admin.go logbuf.go          admin endpoints, in-memory log buffer (secrets masked)
   library.go playlists.go     tracks, artists, albums, playlists (per user)
   follows.go                  followed artists (sidebar list, taste boost)

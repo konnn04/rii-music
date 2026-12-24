@@ -247,16 +247,16 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 		if u, app, scopes, ok := s.appTokenAuth(r); ok {
 			if u == nil {
 				w.Header().Set("WWW-Authenticate", `Bearer error="invalid_token"`)
-				httpError(w, http.StatusUnauthorized, "Token ứng dụng không hợp lệ hoặc đã hết hạn")
+				httpErrorCode(w, http.StatusUnauthorized, "invalid_token", "Token ứng dụng không hợp lệ hoặc đã hết hạn")
 				return
 			}
 			need := appRouteScopes[r.Pattern]
 			if need == "" || !scopes[need] {
-				msg := "Ứng dụng không được dùng API này"
-				if need != "" {
-					msg = "Ứng dụng thiếu quyền " + need
+				if need == "" {
+					httpErrorCode(w, http.StatusForbidden, "not_allowed", "Ứng dụng không được dùng API này")
+				} else {
+					httpErrorCode(w, http.StatusForbidden, "missing_scope", "Ứng dụng thiếu quyền "+need)
 				}
-				httpError(w, http.StatusForbidden, msg)
 				return
 			}
 			ctx := context.WithValue(context.WithValue(r.Context(), ctxKey{}, u), appCtxKey{}, app)

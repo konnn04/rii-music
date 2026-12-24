@@ -202,6 +202,9 @@ func (s *Server) Handler() http.Handler {
 	api("PUT /api/settings", s.handlePutSettings)
 	api("GET /api/karaoke/model", s.handleKaraokeModel)
 	api("POST /api/spotify/import", s.handleSpotifyImport)
+	api("GET /api/spotify/resolve", s.handleSpotifyResolve)
+	api("POST /api/stream/prepare", s.handleStreamPrepare)
+	api("GET /api/stream/{videoId}/lyrics", s.handleStreamLyrics)
 
 	// admin
 	admin := func(pattern string, h http.HandlerFunc) { mux.Handle(pattern, s.requireAdmin(h)) }
@@ -378,8 +381,44 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	json.NewEncoder(w).Encode(v)
 }
 
+// httpError answers {"error": message, "code": …}: the message is for people
+// (Vietnamese, translated by the web app), the code for programs.
 func httpError(w http.ResponseWriter, code int, msg string) {
-	writeJSON(w, code, map[string]string{"error": msg})
+	httpErrorCode(w, code, statusCode(code), msg)
+}
+
+// httpErrorCode is httpError with a specific machine-readable code.
+func httpErrorCode(w http.ResponseWriter, code int, errCode, msg string) {
+	writeJSON(w, code, map[string]string{"error": msg, "code": errCode})
+}
+
+func statusCode(code int) string {
+	switch code {
+	case http.StatusBadRequest:
+		return "bad_request"
+	case http.StatusUnauthorized:
+		return "unauthorized"
+	case http.StatusForbidden:
+		return "forbidden"
+	case http.StatusNotFound:
+		return "not_found"
+	case http.StatusConflict:
+		return "conflict"
+	case http.StatusRequestEntityTooLarge:
+		return "too_large"
+	case http.StatusTooManyRequests:
+		return "rate_limited"
+	case http.StatusInsufficientStorage:
+		return "storage_full"
+	case http.StatusBadGateway, http.StatusGatewayTimeout:
+		return "upstream_error"
+	case http.StatusServiceUnavailable:
+		return "unavailable"
+	}
+	if code >= 500 {
+		return "server_error"
+	}
+	return "error"
 }
 
 func (s *Server) internalError(w http.ResponseWriter, r *http.Request, err error) {

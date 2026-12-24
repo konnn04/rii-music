@@ -16,7 +16,7 @@ PostgreSQL. Queries keep `?` placeholders; `db.DB` rewrites them to `$1…`, sto
 
 ## Auth
 
-PBKDF2-SHA256 (600k iterations). Session cookie `rii_session` is HMAC-signed `uid.ver.exp.sig`; bumping `session_version` revokes every session. Cookie-authenticated mutating requests must carry the `X-RiiMusic` header (CSRF guard). Bearer tokens (`rii_…`, kind `api` or `agent`) skip it; agent tokens only reach `/api/agent/nowplaying`. OTP codes are hashed, expire in 10 min, allow 5 tries, 60 s resend cooldown.
+PBKDF2-SHA256 (600k iterations). Session cookie `rii_session` is HMAC-signed `uid.ver.exp.sig`; bumping `session_version` revokes every session. Cookie-authenticated mutating requests must carry the `X-RiiMusic` header (CSRF guard). Bearer tokens skip it: app access tokens (`riiat_…`, see API apps below), personal `rii_…` tokens of kind `api` made before apps (no new ones) and `agent` tokens, which only reach `/api/agent/nowplaying`. OTP codes are hashed, expire in 10 min, allow 5 tries, 60 s resend cooldown.
 
 ## Song metadata
 
@@ -61,6 +61,12 @@ Name, description and logo are stored in settings and injected into `index.html`
 ## Discord presence
 
 Discord only accepts presence through local IPC on the user's machine. In the browser, the player posts now-playing to the server (`/api/nowplaying`, 60 s heartbeat) when the user enabled it; an agent on the desktop polls `/api/agent/nowplaying` and talks to the Discord pipe/socket. Agents: `/agent.ps1` (PowerShell 5.1+, nothing to install) and `/agent.sh` (sh + python3), generated with the server URL; the token is prompted for and stored locally, never put in a URL. The Go binary's `discord-agent` subcommand is the exe fallback. In the desktop app (`desktop/`), the local Go sidecar exposes `/__rii/discord` in both Local and Client modes and talks directly to the local Discord IPC (using YouTube thumbnails for cover art), so no separate agent or token is needed. The fallback art asset key is `riimusic`.
+
+## API apps and Spotify links
+
+`apps.go`: `api_apps` (client ID, sha256 of the secret, scopes, the user it acts as) and `app_tokens` (sha256 of `riiat_…` access tokens, 1 hour). `POST /api/oauth/token` implements client_credentials (form, JSON or Basic; `scope` narrows). `requireAuth` checks app tokens first: the route pattern the mux matched (`r.Pattern`) must be in `appRouteScopes` under one of the token's scopes (default deny; admin routes are never listed). Resolved tokens are cached 30 s; disabling an app, changing its scopes or user, or rotating the secret deletes its tokens. Personal `api` tokens are no longer issued; existing ones still authenticate.
+
+`spotify.go`: `parseSpotifyRef` accepts open.spotify.com links and `spotify:` URIs; `spotifyEmbed` reads `__NEXT_DATA__` from `open.spotify.com/embed/<kind>/<id>` (title, artists, duration; `trackList` for albums, playlists and artists). Download jobs carry `spotify:<kind>:<id>`: list kinds expand into one `spotify:track:` job per song, and a track job is matched by `matchSpotify` (YouTube Music songs, then videos; score = 45 % title, 30 % artists, 25 % duration, accepted from 0.6) before the normal pipeline. `spotify_tracks` is both the admins' conversion log and the cache (failures retried after a day; admins can reset a match).
 
 ## API docs
 

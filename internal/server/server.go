@@ -84,6 +84,7 @@ func (s *Server) Handler() http.Handler {
 
 	// accounts
 	mux.HandleFunc("POST /api/auth/login", s.handleLogin)
+	mux.HandleFunc("POST /api/oauth/token", s.handleOAuthToken) // apps: client_credentials → access token
 	mux.HandleFunc("POST /api/auth/otp", s.handleRequestOTP)
 	mux.HandleFunc("POST /api/auth/otp/verify", s.handleVerifyOTP)
 	mux.HandleFunc("POST /api/auth/reset", s.handleResetPassword)
@@ -200,10 +201,21 @@ func (s *Server) Handler() http.Handler {
 	api("GET /api/settings", s.handleGetSettings)
 	api("PUT /api/settings", s.handlePutSettings)
 	api("GET /api/karaoke/model", s.handleKaraokeModel)
+	api("POST /api/spotify/import", s.handleSpotifyImport)
+	api("GET /api/spotify/resolve", s.handleSpotifyResolve)
+	api("POST /api/stream/prepare", s.handleStreamPrepare)
+	api("GET /api/stream/{videoId}/lyrics", s.handleStreamLyrics)
 
 	// admin
 	admin := func(pattern string, h http.HandlerFunc) { mux.Handle(pattern, s.requireAdmin(h)) }
 	admin("GET /api/admin/users", s.handleAdminListUsers)
+	admin("GET /api/admin/apps", s.handleListApps)
+	admin("POST /api/admin/apps", s.handleCreateApp)
+	admin("PATCH /api/admin/apps/{id}", s.handleUpdateApp)
+	admin("POST /api/admin/apps/{id}/secret", s.handleRotateAppSecret)
+	admin("DELETE /api/admin/apps/{id}", s.handleDeleteApp)
+	admin("GET /api/admin/spotify", s.handleAdminSpotify)
+	admin("DELETE /api/admin/spotify/{id}", s.handleAdminForgetSpotify)
 	admin("GET /api/admin/enrich", s.handleEnrichStatus)
 	admin("GET /api/local", s.handleLocalInfo)
 	admin("POST /api/local/music-dir", s.handleMoveMusicDir)
@@ -369,8 +381,44 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	json.NewEncoder(w).Encode(v)
 }
 
+// httpError answers {"error": message, "code": …}: the message is for people
+// (Vietnamese, translated by the web app), the code for programs.
 func httpError(w http.ResponseWriter, code int, msg string) {
-	writeJSON(w, code, map[string]string{"error": msg})
+	httpErrorCode(w, code, statusCode(code), msg)
+}
+
+// httpErrorCode is httpError with a specific machine-readable code.
+func httpErrorCode(w http.ResponseWriter, code int, errCode, msg string) {
+	writeJSON(w, code, map[string]string{"error": msg, "code": errCode})
+}
+
+func statusCode(code int) string {
+	switch code {
+	case http.StatusBadRequest:
+		return "bad_request"
+	case http.StatusUnauthorized:
+		return "unauthorized"
+	case http.StatusForbidden:
+		return "forbidden"
+	case http.StatusNotFound:
+		return "not_found"
+	case http.StatusConflict:
+		return "conflict"
+	case http.StatusRequestEntityTooLarge:
+		return "too_large"
+	case http.StatusTooManyRequests:
+		return "rate_limited"
+	case http.StatusInsufficientStorage:
+		return "storage_full"
+	case http.StatusBadGateway, http.StatusGatewayTimeout:
+		return "upstream_error"
+	case http.StatusServiceUnavailable:
+		return "unavailable"
+	}
+	if code >= 500 {
+		return "server_error"
+	}
+	return "error"
 }
 
 func (s *Server) internalError(w http.ResponseWriter, r *http.Request, err error) {

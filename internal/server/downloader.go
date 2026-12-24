@@ -182,6 +182,10 @@ func normalizeInput(in string) (string, error) {
 	if in == "" {
 		return "", errors.New("Trống")
 	}
+	// Spotify (spotify.go): matched on YouTube Music when the job runs.
+	if kind, id, ok := parseSpotifyRef(in); ok {
+		return "spotify:" + kind + ":" + id, nil
+	}
 	if !strings.HasPrefix(in, "http://") && !strings.HasPrefix(in, "https://") {
 		if strings.Contains(in, "://") {
 			return "", errors.New("Chỉ nhận liên kết YouTube")
@@ -288,6 +292,9 @@ func (s *Server) handleCreateJobs(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(target, "ytsearch1:") && title == "" {
 			title = "Tìm: " + strings.TrimPrefix(target, "ytsearch1:")
 		}
+		if strings.HasPrefix(target, "spotify:") && title == "" {
+			title = "Spotify: " + strings.SplitN(strings.TrimPrefix(target, "spotify:"), ":", 2)[0]
+		}
 		j, err := s.insertJob(u.ID, target, title, body.Origin)
 		if err != nil {
 			s.internalError(w, r, err)
@@ -381,6 +388,10 @@ func (d *Downloader) run(parent context.Context, id string) {
 		j.Stage = "Đang đọc danh sách playlist"
 	case strings.HasPrefix(j.URL, "ytsearch1:"):
 		j.Stage = "Đang tìm trên YouTube"
+	case strings.HasPrefix(j.URL, "spotify:track:"):
+		j.Stage = "Đang tìm bài khớp trên YouTube Music"
+	case strings.HasPrefix(j.URL, "spotify:"):
+		j.Stage = "Đang đọc danh sách Spotify"
 	default:
 		j.Stage = "Đang lấy thông tin từ YouTube"
 	}
@@ -432,6 +443,20 @@ func (d *Downloader) process(ctx context.Context, j *Job) error {
 	s := d.s
 	if strings.Contains(j.URL, "/playlist?list=") {
 		return d.expandPlaylist(ctx, j)
+	}
+	if kind, id, ok := parseSpotifyRef(j.URL); ok {
+		if kind != "track" {
+			return d.expandSpotify(ctx, j, kind, id)
+		}
+		vid, title, err := s.matchSpotify(ctx, id)
+		if err != nil {
+			return err
+		}
+		j.URL = "https://www.youtube.com/watch?v=" + vid
+		j.SourceID = vid
+		j.Title = title
+		j.Stage = "Đang lấy thông tin từ YouTube"
+		d.save(j)
 	}
 	if strings.HasPrefix(j.URL, "ytsearch1:") {
 		res, err := s.yt.Flat(ctx, j.URL)
@@ -547,6 +572,30 @@ func (d *Downloader) expandPlaylist(ctx context.Context, j *Job) error {
 	}
 	j.Status, j.Progress = "done", 1
 	j.Title = fmt.Sprintf("Playlist: %s (%d bài)", firstNonEmpty(res.Title, "không tên"), n)
+	return nil
+}
+
+// expandSpotify: a Spotify album / playlist / artist link becomes one job per song.
+func (d *Downloader) expandSpotify(ctx context.Context, j *Job, kind, id string) error {
+	e, err := d.s.spotifyEmbed(ctx, kind, id)
+	if err != nil {
+		return err
+	}
+	n, max := 0, d.s.serverSettings().PlaylistMax
+	for _, it := range e.Items {
+		if n >= max {
+			break
+		}
+		d.s.rememberSpotify(it, j.UserID, "")
+		child, err := d.s.insertJob(j.UserID, "spotify:track:"+it.ID, strings.TrimSpace(strings.Join(it.Artists, ", ")+" - "+it.Title), j.Origin)
+		if err != nil {
+			return err
+		}
+		d.enqueue(child.ID)
+		n++
+	}
+	j.Status, j.Progress = "done", 1
+	j.Title = fmt.Sprintf("Spotify: %s (%d bài)", firstNonEmpty(e.Name, "không tên"), n)
 	return nil
 }
 

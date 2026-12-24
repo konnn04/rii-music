@@ -9,6 +9,7 @@ import { Empty, ErrorState, Spinner } from "@/components/ui/misc";
 import { Cover } from "@/components/ui/Cover";
 import { PageHeader } from "@/components/layout/AppShell";
 import { Dialog } from "@/components/ui/Dialog";
+import { notify, toast } from "@/components/ui/Toast";
 import { t, tsv } from "@/i18n";
 
 const statusText: Record<Job["status"], string> = {
@@ -21,22 +22,39 @@ const statusText: Record<Job["status"], string> = {
 };
 
 /** "Tải nhạc": links or search words, one per line, in a dialog. */
+const SPOTIFY_RE = /^(https?:\/\/open\.spotify\.com\/(intl-[a-z]{2}(-[a-z]{2})?\/)?(embed\/)?|spotify:)(track|album|playlist|artist)[/:]([A-Za-z0-9]{22})/;
+
 function DownloadDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [save, setSave] = useState(true);
+  // One Spotify album / playlist link: it can also become a playlist.
+  const lines = input.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const spotifyList = lines.length === 1 ? SPOTIFY_RE.exec(lines[0]) : null;
+  const canSave = !!spotifyList && (spotifyList[5] === "album" || spotifyList[5] === "playlist");
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim()) return;
     setBusy(true);
     try {
+      if (canSave && save) {
+        const r = await api<{ title: string; queued: number; added: number }>("/api/spotify/import", { method: "POST", json: { url: lines[0], save: true } });
+        notify({ icon: "download", text: t("downloads.spotify.imported", { title: r.title, n: r.queued }) });
+        queryClient.invalidateQueries({ queryKey: ["jobs"] });
+        queryClient.invalidateQueries({ queryKey: ["playlists"] });
+        setInput("");
+        onOpenChange(false);
+        return;
+      }
       const r = await startDownload(input);
       if (r.jobs.length) {
         setInput("");
         onOpenChange(false);
       }
-    } catch {
-      /* startDownload already shows the error */
+    } catch (err) {
+      // startDownload shows its own errors; the Spotify import does not.
+      if (canSave && save) toast((err as Error).message, "error");
     } finally {
       setBusy(false);
     }
@@ -71,6 +89,12 @@ function DownloadDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
           autoComplete="off"
           spellCheck={false}
         />
+        {canSave && (
+          <label className="flex items-center gap-2 text-body-sm">
+            <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} />
+            {t("downloads.spotify.save")}
+          </label>
+        )}
         <div className="flex gap-2">
           <Button type="button" icon="clipboard" onClick={paste}>
             {t("downloads.form.paste")}

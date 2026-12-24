@@ -1,9 +1,9 @@
 {
   "filter": "Lọc endpoint…",
   "sections": "Mục",
-  "intro": "Mọi thứ trong app đều làm được qua API này: tìm và tải nhạc, quản lý thư viện, playlist, lấy gợi ý. Mỗi token hành động như chính tài khoản của bạn.",
-  "step1": "Tạo token trong Cài đặt → API.",
-  "step2": "Gửi kèm mỗi request:",
+  "intro": "Mọi thứ trong app đều làm được qua API này: tìm, phát và tải nhạc (cả liên kết Spotify), quản lý thư viện, playlist, lấy gợi ý. Dịch vụ khác gọi API bằng một ứng dụng do admin tạo, chỉ với những quyền được cấp.",
+  "step1": "Nhờ admin tạo một ứng dụng API (Quản trị → Ứng dụng API) để có client_id và client_secret.",
+  "step2": "Đổi chúng lấy access token tại POST /api/oauth/token (grant_type=client_credentials), rồi gửi kèm mỗi yêu cầu:",
   "step3": "Hoặc dùng thư viện TypeScript (một file, không phụ thuộc):",
   "public": "Công khai",
   "body": "Gửi lên",

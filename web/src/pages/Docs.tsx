@@ -52,11 +52,12 @@ export function DocsPage() {
 
   const example = `import { RiiMusic } from "./riimusic-client";
 
-const music = new RiiMusic("${base}", process.env.RIIMUSIC_TOKEN!);
-const hits = await music.search("tìm em");
-const { jobs } = await music.download(hits.results[0].url);
-const job = await music.waitForJob(jobs[0].id);
-console.log(job.status, job.trackId);`;
+// Credentials of an API app (Admin → API apps); tokens are fetched and renewed for you.
+const music = new RiiMusic("${base}", { clientId: process.env.RIIMUSIC_CLIENT_ID!, clientSecret: process.env.RIIMUSIC_CLIENT_SECRET! });
+const hit = (await music.search("tìm em")).results[0];
+const url = music.streamUrl(hit.id); // play without downloading
+const headers = await music.authHeaders();
+const spotify = await music.resolveSpotify("https://open.spotify.com/playlist/…");`;
 
   return (
     <div className="min-h-dvh bg-canvas text-fg">
@@ -82,7 +83,7 @@ console.log(job.status, job.trackId);`;
           <ol className="mt-4 flex max-w-3xl list-decimal flex-col gap-1 pl-5 text-body-sm">
             <li>{t("docs.step1")}</li>
             <li>
-              {t("docs.step2")} <code className="rounded-xs bg-surface-2 px-1.5 font-mono">Authorization: Bearer rii_…</code>
+              {t("docs.step2")} <code className="rounded-xs bg-surface-2 px-1.5 font-mono">Authorization: Bearer riiat_…</code>
             </li>
             <li>
               {t("docs.step3")}{" "}

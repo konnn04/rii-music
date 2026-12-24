@@ -241,8 +241,29 @@ func (s *Server) sessionUser(r *http.Request) *User {
 // must also carry the X-RiiMusic header, which a cross-site form cannot set.
 func (s *Server) requireAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// A personal API token (scripts) needs no CSRF header: browsers never
-		// send it on their own.
+		// An app access token (service to service, apps.go): only the routes of
+		// its scopes, never anything else. Like personal tokens it needs no CSRF
+		// header: browsers never send it on their own.
+		if u, app, scopes, ok := s.appTokenAuth(r); ok {
+			if u == nil {
+				w.Header().Set("WWW-Authenticate", `Bearer error="invalid_token"`)
+				httpErrorCode(w, http.StatusUnauthorized, "invalid_token", "Token ứng dụng không hợp lệ hoặc đã hết hạn")
+				return
+			}
+			need := appRouteScopes[r.Pattern]
+			if need == "" || !scopes[need] {
+				if need == "" {
+					httpErrorCode(w, http.StatusForbidden, "not_allowed", "Ứng dụng không được dùng API này")
+				} else {
+					httpErrorCode(w, http.StatusForbidden, "missing_scope", "Ứng dụng thiếu quyền "+need)
+				}
+				return
+			}
+			ctx := context.WithValue(context.WithValue(r.Context(), ctxKey{}, u), appCtxKey{}, app)
+			next.ServeHTTP(w, r.WithContext(ctx))
+			return
+		}
+		// A personal API token (older scripts; no new ones are issued).
 		if u := s.tokenUser(r, "api"); u != nil {
 			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, u)))
 			return

@@ -13,6 +13,7 @@ import { Cover } from "@/components/ui/Cover";
 import { Empty, ErrorState, Spinner } from "@/components/ui/misc";
 import { toast } from "@/components/ui/Toast";
 import { BrandingCard, DiscordCard, LimitsCard, LogsPanel, TagsCard } from "./AdminExtra";
+import { AppsCard, SpotifyLogCard } from "./AdminApps";
 
 type UsersResp = { users: AdminUser[]; defaultStorageMb: number; mailConfigured: boolean };
 type System = {
@@ -657,6 +658,8 @@ function SystemTab() {
       <DiscordCard />
       <LimitsCard />
       <TagsCard />
+      <AppsCard />
+      <SpotifyLogCard />
       <LogsPanel />
 
       <section className="rounded-card bg-surface-1 p-4 md:col-span-2">

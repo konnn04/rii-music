@@ -44,4 +44,4 @@ Settings come from `.env` (read at start-up, path from `ENV_FILE`) or real envir
 
 The admin page (Quản trị) holds the rest: download format (m4a / Opus) and bitrate, the Discord application id, the site name, logo and description, users and storage limits, and buttons to update yt-dlp and send a test email.
 
-Each user's settings (theme, accent, crossfade, autoplay mode, offline listening, sound effects, dislikes, Discord status, API tokens) are in Settings (Cài đặt).
+Each user's settings (theme, accent, crossfade, autoplay mode, offline listening, sound effects, dislikes, Discord status) are in Settings (Cài đặt). API access for other services is an admin setting: Admin → API apps.

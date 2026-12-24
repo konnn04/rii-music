@@ -31,7 +31,7 @@ var apiDocs = []apiDoc{
 	{"PATCH", "/api/me", "Tài khoản", "Đổi tên hiển thị", "", nil, `{"name":"Tên mới"}`, ``},
 	{"POST", "/api/me/password", "Tài khoản", "Đổi mật khẩu (mật khẩu cũ + mới hai lần)", "", nil, `{"current":"…","password":"…","confirm":"…"}`, ``},
 	{"GET", "/api/tokens", "Tài khoản", "Danh sách token cá nhân", "", nil, ``, `[{"id":"…","kind":"api","name":"script","prefix":"rii_1a2b3c","createdAt":0,"lastUsedAt":0}]`},
-	{"POST", "/api/tokens", "Tài khoản", "Tạo token (kind: api | agent). Token chỉ hiện một lần", "", nil, `{"kind":"api","name":"script của tôi"}`, `{"token":"rii_…","info":{"id":"…"}}`},
+	{"POST", "/api/tokens", "Tài khoản", "Tạo token agent Discord (kind: agent). Token API cá nhân không còn tạo mới: dùng ứng dụng API", "", nil, `{"kind":"agent"}`, `{"token":"rii_…","info":{"id":"…"}}`},
 	{"DELETE", "/api/tokens/{id}", "Tài khoản", "Thu hồi token", "", nil, ``, ``},
 	{"GET", "/api/settings", "Tài khoản", "Cài đặt cá nhân", "", nil, ``, `{"crossfadeSec":4,"normalize":true,"autoplayMode":"free","language":"vi"}`},
 	{"PUT", "/api/settings", "Tài khoản", "Lưu cài đặt cá nhân (gửi một phần cũng được)", "", nil, `{"crossfadeSec":6}`, ``},
@@ -44,10 +44,12 @@ var apiDocs = []apiDoc{
 	{"GET", "/api/tracks/{id}/stream", "Thư viện", "File nhạc (hỗ trợ Range); download=1 để tải về với tên “Nghệ sĩ - Tên bài”", "", nil, ``, ``},
 	{"GET", "/api/tracks/{id}/cover", "Thư viện", "Ảnh bìa 720×720 JPEG", "", nil, ``, ``},
 	{"GET", "/api/tracks/{id}/lyrics", "Lời bài hát", "Lời của bạn (của bạn chọn → cộng đồng chọn → tự động)", "", nil, ``, `{"plain":"…","synced":"[00:12.30] …","source":"lrclib","offsetMs":0,"choice":"auto"}`},
+	{"GET", "/api/tracks/{id}/similar", "Thư viện", "Bài nghe giống (đặc trưng âm thanh, phong cách)", "", nil, ``, ``},
 	{"GET", "/api/tracks/{id}/lyrics/candidates", "Lời bài hát", "Tìm lời trên LRCLIB bằng từ khoá của bạn", "", []string{"title", "artist", "q: tìm tự do"}, ``, `{"results":[{"id":123,"title":"…","artist":"…","synced":true,"picks":2,"durationOk":true}]}`},
 	{"PUT", "/api/tracks/{id}/lyrics", "Lời bài hát", "Chọn lời (lrclibId), dán lời (text), chỉnh lệch (offsetMs) hoặc reset", "", nil, `{"lrclibId":123}`, ``},
 	{"GET", "/api/artists", "Thư viện", "Nghệ sĩ trong thư viện", "", nil, ``, ``},
 	{"GET", "/api/artist", "Thư viện", "Một nghệ sĩ: bài (kể cả góp giọng), album", "", []string{"name"}, ``, ``},
+	{"GET", "/api/artist/similar", "Thư viện", "Nghệ sĩ tương tự (từ Deezer / Last.fm và thư viện)", "", []string{"name"}, ``, ``},
 	{"GET", "/api/genres", "Thư viện", "Thể loại / tag trong thư viện và số bài mỗi loại (tự gắn ngầm từ Deezer, Last.fm)", "", nil, ``, `[{"name":"pop","count":12}]`},
 	{"GET", "/api/artist/web", "Tìm kiếm", "Bài hát và album của nghệ sĩ trên YouTube Music", "", []string{"name"}, ``, `{"songs":[],"albums":[]}`},
 	{"GET", "/api/albums", "Thư viện", "Album trong thư viện", "", nil, ``, ``},
@@ -75,7 +77,8 @@ var apiDocs = []apiDoc{
 
 	// downloads
 	{"GET", "/api/downloads", "Tải về", "Danh sách tải của bạn", "", nil, ``, `{"jobs":[{"id":"…","status":"downloading","progress":0.4,"stage":"Đang tải"}]}`},
-	{"POST", "/api/downloads", "Tải về", "Tải link YouTube / YouTube Music / playlist, hoặc từ khoá (mỗi dòng một mục)", "", nil, `{"input":"https://music.youtube.com/watch?v=…"}`, `{"jobs":[{"id":"…","status":"queued"}],"errors":[]}`},
+	{"POST", "/api/downloads", "Tải về", "Tải link YouTube / YouTube Music / playlist, link Spotify (bài, album, playlist, nghệ sĩ) hoặc từ khoá (mỗi dòng một mục)", "", nil, `{"input":"https://music.youtube.com/watch?v=…"}`, `{"jobs":[{"id":"…","status":"queued"}],"errors":[]}`},
+	{"DELETE", "/api/downloads", "Tải về", "Xoá các mục đã xong khỏi danh sách tải (?errors=1: chỉ các mục lỗi)", "", nil, ``, ``},
 	{"POST", "/api/downloads/{id}/retry", "Tải về", "Thử lại job lỗi", "", nil, ``, ``},
 	{"DELETE", "/api/downloads/{id}", "Tải về", "Huỷ / xoá job", "", nil, ``, ``},
 	{"GET", "/api/events", "Tải về", "Server-sent events: job, library, playlists, settings, trackGain…", "", nil, ``, ``},
@@ -124,6 +127,9 @@ var apiDocs = []apiDoc{
 	{"POST", "/api/playback/command", "Phát nhạc", "Điều khiển từ xa thiết bị đang phát: play, pause, toggle, next, prev, seek, volume, jump, remove, move, playNow, queue, shuffle, repeat", "", nil, `{"target":"<deviceId>","cmd":"seek","positionMs":60000}`, ``},
 	{"GET", "/api/agent/nowplaying", "Discord", "Agent đọc bài đang phát (token loại agent)", "agent", nil, ``, `{"nowPlaying":{"title":"…"},"discordClientId":"…"}`},
 	{"POST", "/api/spotify/import", "Tải về", "Tải bài / album / playlist / nghệ sĩ từ liên kết Spotify (khớp trên YouTube Music); save: album và playlist thành playlist", "", nil, `{"url":"https://open.spotify.com/playlist/…","save":true}`, `{"kind":"playlist","title":"…","queued":50,"added":0,"playlistId":"…"}`},
+	{"GET", "/api/spotify/resolve", "Phát (bot)", "Bài của một liên kết Spotify kèm video YouTube khớp, không tải gì. Query: url (liên kết Spotify), limit (số bài khớp ngay, 1–100, mặc định 25), offset (lấy tiếp từ bài thứ mấy), prepare (chuẩn bị link phát cho mấy video đầu, 0–3, mặc định 1)", "", nil, ``, `{"kind":"playlist","title":"…","total":50,"offset":0,"songs":[{"spotifyId":"…","title":"…","artists":"…","durationMs":231589,"videoId":"…","streamUrl":"/api/stream/…","score":1}]}`},
+	{"POST", "/api/stream/prepare", "Phát (bot)", "Chuẩn bị trước link phát của tối đa 10 video (hàng đợi): lần phát sau bắt đầu ngay", "", nil, `{"videoIds":["kJQP7kiw5Fk"]}`, `{"preparing":1}`},
+	{"GET", "/api/stream/{videoId}/lyrics", "Phát (bot)", "Lời bài hát của một video (thư viện nếu có, không thì LRCLIB theo tên, ca sĩ, thời lượng)", "", nil, ``, `{"synced":"[00:12.00] …","plain":"…","title":"…","artist":"…","source":"lrclib"}`},
 	{"GET", "/api/karaoke/model", "Karaoke", "Mô hình AI tách nhạc nền (ONNX, hỗ trợ Range); ?m=kara|kara2|hq3|spleeter-vocals|spleeter-accompaniment (mặc định hq3)", "", nil, ``, ``},
 
 	// admin
@@ -194,14 +200,14 @@ func (s *Server) handleOpenAPI(w http.ResponseWriter, r *http.Request) {
 		"info": map[string]any{
 			"title":       b.Name + " API",
 			"version":     Version,
-			"description": "API của máy chủ nhạc " + b.Name + ". Gọi bằng token cá nhân (Cài đặt → API): `Authorization: Bearer rii_…`. Mọi bài, playlist, lịch sử là của tài khoản sở hữu token.",
+			"description": "API của máy chủ nhạc " + b.Name + ". Dịch vụ khác dùng một ứng dụng API do admin tạo (Quản trị → Ứng dụng API): đổi client_id + client_secret tại POST /api/oauth/token lấy access token 1 giờ rồi gửi `Authorization: Bearer riiat_…`. Token chỉ gọi được các API thuộc quyền (scope) của ứng dụng, trong thư viện của tài khoản ứng dụng đại diện. Lỗi trả về `{\"error\": \"…\", \"code\": \"…\"}` (code cho máy: invalid_token, missing_scope, not_found, rate_limited…).",
 		},
 		"servers":  []map[string]string{{"url": s.baseURL(r)}},
 		"tags":     tagList,
 		"paths":    paths,
 		"security": []map[string][]string{{"bearer": {}}, {"cookie": {}}},
 		"components": map[string]any{"securitySchemes": map[string]any{
-			"bearer":     map[string]string{"type": "http", "scheme": "bearer", "description": "Token cá nhân loại api"},
+			"bearer":     map[string]string{"type": "http", "scheme": "bearer", "description": "Access token của ứng dụng API (riiat_…, POST /api/oauth/token); token cá nhân cũ (rii_…) vẫn dùng được"},
 			"agentToken": map[string]string{"type": "http", "scheme": "bearer", "description": "Token loại agent (Discord)"},
 			"cookie":     map[string]string{"type": "apiKey", "in": "cookie", "name": sessionCookie},
 		}},

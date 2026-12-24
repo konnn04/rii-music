@@ -116,3 +116,20 @@ func TestAppAPI(t *testing.T) {
 		t.Fatalf("personal api token: %d", code)
 	}
 }
+
+// Every route an app scope grants must be a documented route (so the scope
+// table can't silently point at a path that was renamed).
+func TestAppScopesMatchRoutes(t *testing.T) {
+	docs := map[string]bool{}
+	for _, d := range apiDocs {
+		docs[d.Method+" "+d.Path] = true
+	}
+	for pattern, scope := range appRouteScopes {
+		if !docs[pattern] {
+			t.Errorf("scope %s grants %q, which is not a documented route", scope, pattern)
+		}
+		if _, ok := appScopes[scope]; !ok {
+			t.Errorf("%q uses unknown scope %q", pattern, scope)
+		}
+	}
+}

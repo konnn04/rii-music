@@ -1,9 +1,9 @@
 {
   "filter": "Filter endpoints…",
   "sections": "Sections",
-  "intro": "Everything the app does is available through this API: search and download music, manage your library and playlists, get recommendations. A token acts as your own account.",
-  "step1": "Create a token in Settings → API.",
-  "step2": "Send it with every request:",
+  "intro": "Everything the app does is available through this API: search, play and download music (Spotify links too), manage the library and playlists, get recommendations. Other services call it with an app made by the admin, limited to the scopes it was granted.",
+  "step1": "Ask the admin for an API app (Admin → API apps) to get a client_id and client_secret.",
+  "step2": "Exchange them for an access token at POST /api/oauth/token (grant_type=client_credentials), then send it with every request:",
   "step3": "Or use the TypeScript client (one file, no dependencies):",
   "public": "Public",
   "body": "Request body",

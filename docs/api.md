@@ -3,7 +3,8 @@
 Everything the web app does goes through the same HTTP API.
 
 - **Reference:** `/docs` on your server, generated from OpenAPI 3.1 at `/api/openapi.json`.
-- **TypeScript client:** one file at `/api/docs/client.ts`.
+- **TypeScript client:** one file at `/api/docs/client.ts`: it takes an app's client ID and secret, fetches and renews tokens by itself, and has helpers for searching, streaming, Spotify links and lyrics.
+- **Errors:** `{"error": "…", "code": "…"}`. The message is for people (Vietnamese). The code is for programs: `invalid_token`, `missing_scope`, `not_allowed`, `not_found`, `rate_limited`, `upstream_error`, `no_lyrics`, `bad_spotify_link`, …
 - **Realtime:** `/api/events` is a server-sent event stream per user (download progress, library changes, playback on your other devices, remote commands, listening rooms).
 - Browser sessions use a cookie plus the `X-RiiMusic` header on changes; bearer-token calls don't need the header.
 
@@ -55,21 +56,57 @@ curl -X POST -H "Authorization: Bearer riiat_…" -H "Content-Type: application/
      https://music.example.com/api/spotify/import
 ```
 
-## Streaming without downloading (bots)
+## Playing without downloading (bots)
 
-`GET /api/stream/{videoId}` plays a YouTube video's audio through the server without adding it to a library (scope `stream`):
+Scopes `search` + `stream` are enough for a music bot.
 
-- yt-dlp resolves the best audio format (Opus/WebM or AAC/M4A), and the server proxies it with Range support, so a client (e.g. a Discord bot with ffmpeg) can read it like a file.
-- `GET /api/stream/{videoId}/info` returns the title, artist, duration and format.
-- If the song is already in the library, it is served from disk.
-- The first request for a video takes a few seconds (yt-dlp). The link is then cached for 4 hours, and concurrent requests share one lookup.
+| Call | What it does |
+| --- | --- |
+| `GET /api/search?scope=web&q=…` | find songs on YouTube Music (video ids, titles, durations) |
+| `GET /api/stream/{videoId}` | the audio, proxied by the server with Range support: read it like a file (ffmpeg, a player). A song already in the library is served from disk |
+| `GET /api/stream/{videoId}/info` | title, artist, duration, format; also resolves the stream link |
+| `POST /api/stream/prepare` `{"videoIds": [...]}` | resolve up to 10 stream links ahead of time: call it when songs join the bot's queue |
+| `GET /api/stream/{videoId}/lyrics` | synced and plain lyrics (from the library if the song is there, else LRCLIB) |
+| `GET /api/spotify/resolve?url=…` | a Spotify track / album / playlist / artist → its songs with the matching YouTube video, nothing downloaded |
+| `GET /api/web/list?id=…` | the songs of a YouTube / YouTube Music playlist or album |
 
-Search with `GET /api/search?scope=web&q=…` (scope `search`) to get video ids.
+**How long until the music starts** (measured on a home connection):
+- **A new video:** about 3–5 s the first time, while yt-dlp resolves its link.
+- **Repeated or prepared videos:** the link is cached for 4 hours, so a prepared or recently played video starts at once (about 0.25 s to the first audio bytes).
+- **Spotify:**
+  - one song: about 1 s to read Spotify, then 0.3–1 s to match it on YouTube Music, then the yt-dlp step;
+  - a playlist: `resolve` matches the first 25 songs in about 1.5 s;
+  - songs matched before come from the cache (about 0.3 s for a whole resolve call).
+- **To start at once:** call `prepare`, or `resolve` with `prepare=1..3`, for the next songs while the current one plays.
+
+`resolve` parameters:
+- `limit` (1–100, default 25) songs are matched in the call;
+- `offset` asks for the next ones;
+- `prepare` (0–3, default 1) stream links resolved ahead for the first videos.
+
+A song that can't be matched comes back with `error` instead of `videoId`.
 
 ```bash
-curl -H "Authorization: Bearer riiat_…" https://music.example.com/api/stream/kJQP7kiw5Fk/info
-ffmpeg -headers "Authorization: Bearer riiat_…" -i https://music.example.com/api/stream/kJQP7kiw5Fk -f s16le -ar 48000 -ac 2 pipe:1
+TOKEN=$(curl -s -X POST https://music.example.com/api/oauth/token -d grant_type=client_credentials \
+  -d client_id=riic_… -d client_secret=riics_… -d "scope=search stream" | jq -r .access_token)
+curl -H "Authorization: Bearer $TOKEN" "https://music.example.com/api/spotify/resolve?url=https://open.spotify.com/track/2dtQ4b3KRBJBFNZHc59QHf"
+ffmpeg -headers "Authorization: Bearer $TOKEN" -i https://music.example.com/api/stream/vvw4-D4AF84 -f s16le -ar 48000 -ac 2 pipe:1
 ```
+
+With the TypeScript client:
+
+```ts
+import { RiiMusic } from "./riimusic-client";
+const music = new RiiMusic("https://music.example.com", { clientId: "riic_…", clientSecret: "riics_…", scope: "search stream" });
+const { songs } = await music.resolveSpotify("https://open.spotify.com/playlist/37i9dQZF1E4pcdtow1yIdx", { prepare: 2 });
+await music.prepare(songs.slice(2, 5).flatMap((s) => (s.videoId ? [s.videoId] : [])));
+const audio = await fetch(music.streamUrl(songs[0].videoId!), { headers: await music.authHeaders() });
+const lyrics = await music.streamLyrics(songs[0].videoId!).catch(() => null);
+```
+
+Tips:
+- **Tokens:** keep the access token for its hour; the client does this for you. Asking for a new token on every call hits the rate limit of `/api/oauth/token`.
+- **Long songs:** a stream started before the token expires keeps playing to the end. Reconnects and seeks need a valid token, so renew it a minute early.
 
 ## Examples
 

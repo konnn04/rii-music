@@ -84,6 +84,7 @@ func (s *Server) Handler() http.Handler {
 
 	// accounts
 	mux.HandleFunc("POST /api/auth/login", s.handleLogin)
+	mux.HandleFunc("POST /api/oauth/token", s.handleOAuthToken) // apps: client_credentials → access token
 	mux.HandleFunc("POST /api/auth/otp", s.handleRequestOTP)
 	mux.HandleFunc("POST /api/auth/otp/verify", s.handleVerifyOTP)
 	mux.HandleFunc("POST /api/auth/reset", s.handleResetPassword)
@@ -200,10 +201,18 @@ func (s *Server) Handler() http.Handler {
 	api("GET /api/settings", s.handleGetSettings)
 	api("PUT /api/settings", s.handlePutSettings)
 	api("GET /api/karaoke/model", s.handleKaraokeModel)
+	api("POST /api/spotify/import", s.handleSpotifyImport)
 
 	// admin
 	admin := func(pattern string, h http.HandlerFunc) { mux.Handle(pattern, s.requireAdmin(h)) }
 	admin("GET /api/admin/users", s.handleAdminListUsers)
+	admin("GET /api/admin/apps", s.handleListApps)
+	admin("POST /api/admin/apps", s.handleCreateApp)
+	admin("PATCH /api/admin/apps/{id}", s.handleUpdateApp)
+	admin("POST /api/admin/apps/{id}/secret", s.handleRotateAppSecret)
+	admin("DELETE /api/admin/apps/{id}", s.handleDeleteApp)
+	admin("GET /api/admin/spotify", s.handleAdminSpotify)
+	admin("DELETE /api/admin/spotify/{id}", s.handleAdminForgetSpotify)
 	admin("GET /api/admin/enrich", s.handleEnrichStatus)
 	admin("GET /api/local", s.handleLocalInfo)
 	admin("POST /api/local/music-dir", s.handleMoveMusicDir)

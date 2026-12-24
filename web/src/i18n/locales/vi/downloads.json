@@ -8,8 +8,8 @@
   },
   "form": {
     "label": "Liên kết YouTube hoặc từ khoá",
-    "placeholder": "https://www.youtube.com/watch?v=…\nhttps://www.youtube.com/playlist?list=…\nhoặc: Mùa Hè Ở Lại Linh Đan",
-    "hint": "Mỗi dòng một mục, tối đa 50. Playlist sẽ được tách thành từng bài. Bài đã có sẽ được bỏ qua.",
+    "placeholder": "https://www.youtube.com/watch?v=…\nhttps://open.spotify.com/playlist/…\nhoặc: Tên bài Ca sĩ",
+    "hint": "Mỗi dòng một mục, tối đa 50: liên kết YouTube / YouTube Music, liên kết Spotify (bài, album, playlist, nghệ sĩ: tìm bài khớp trên YouTube Music) hoặc từ khoá. Playlist được tách thành từng bài. Bài đã có sẽ bỏ qua.",
     "paste": "Dán",
     "open": "Tải nhạc",
     "title": "Tải nhạc"
@@ -35,5 +35,9 @@
     "searchPrefix": "Tìm: {query}",
     "progress": "Tiến độ",
     "removeFromList": "Xoá khỏi danh sách"
+  },
+  "spotify": {
+    "save": "Lưu thành playlist",
+    "imported": "Đang tải “{title}”: {n} bài"
   }
 }

@@ -21,6 +21,7 @@ type apiDoc struct {
 
 var apiDocs = []apiDoc{
 	// accounts
+	{"POST", "/api/oauth/token", "Ứng dụng", "Đổi client_id + client_secret của ứng dụng (Quản trị → Ứng dụng API) lấy access token 1 giờ (OAuth 2 client_credentials; form, JSON hoặc HTTP Basic). scope (cách nhau bằng dấu cách) thu hẹp quyền", "public", nil, `{"grant_type":"client_credentials","client_id":"riic_…","client_secret":"riics_…","scope":"library:read download"}`, `{"access_token":"riiat_…","token_type":"Bearer","expires_in":3600,"scope":"download library:read"}`},
 	{"POST", "/api/auth/login", "Tài khoản", "Đăng nhập bằng email + mật khẩu (đặt cookie phiên)", "public", nil, `{"email":"ban@example.com","password":"••••••••"}`, `{"user":{"id":"…","email":"ban@example.com","role":"listener"},"usedBytes":0,"limitBytes":2147483648}`},
 	{"POST", "/api/auth/otp", "Tài khoản", "Gửi mã 6 số qua email (purpose: login | reset)", "public", nil, `{"email":"ban@example.com","purpose":"login"}`, `{"ok":true,"ttlSec":600}`},
 	{"POST", "/api/auth/otp/verify", "Tài khoản", "Đăng nhập bằng mã", "public", nil, `{"email":"ban@example.com","code":"123456"}`, ``},
@@ -122,10 +123,18 @@ var apiDocs = []apiDoc{
 	{"DELETE", "/api/rooms/{code}", "Nghe chung", "Chủ phòng đóng phòng", "", nil, ``, ``},
 	{"POST", "/api/playback/command", "Phát nhạc", "Điều khiển từ xa thiết bị đang phát: play, pause, toggle, next, prev, seek, volume, jump, remove, move, playNow, queue, shuffle, repeat", "", nil, `{"target":"<deviceId>","cmd":"seek","positionMs":60000}`, ``},
 	{"GET", "/api/agent/nowplaying", "Discord", "Agent đọc bài đang phát (token loại agent)", "agent", nil, ``, `{"nowPlaying":{"title":"…"},"discordClientId":"…"}`},
+	{"POST", "/api/spotify/import", "Tải về", "Tải bài / album / playlist / nghệ sĩ từ liên kết Spotify (khớp trên YouTube Music); save: album và playlist thành playlist", "", nil, `{"url":"https://open.spotify.com/playlist/…","save":true}`, `{"kind":"playlist","title":"…","queued":50,"added":0,"playlistId":"…"}`},
 	{"GET", "/api/karaoke/model", "Karaoke", "Mô hình AI tách nhạc nền (ONNX, hỗ trợ Range); ?m=kara|kara2|hq3|spleeter-vocals|spleeter-accompaniment (mặc định hq3)", "", nil, ``, ``},
 
 	// admin
 	{"GET", "/api/admin/users", "Admin", "Mọi tài khoản", "admin", nil, ``, ``},
+	{"GET", "/api/admin/apps", "Admin", "Ứng dụng API và các quyền (scope) có thể cấp", "admin", nil, ``, ``},
+	{"POST", "/api/admin/apps", "Admin", "Tạo ứng dụng API (secret chỉ hiện một lần)", "admin", nil, `{"name":"Discord bot","scopes":["stream","search"],"userId":"…"}`, `{"app":{"id":"…","clientId":"riic_…"},"clientSecret":"riics_…"}`},
+	{"PATCH", "/api/admin/apps/{id}", "Admin", "Sửa tên, quyền, tài khoản, tắt / bật ứng dụng", "admin", nil, `{"disabled":true}`, ``},
+	{"POST", "/api/admin/apps/{id}/secret", "Admin", "Tạo secret mới (secret cũ và token của nó hết hiệu lực)", "admin", nil, ``, `{"clientSecret":"riics_…"}`},
+	{"DELETE", "/api/admin/apps/{id}", "Admin", "Xoá ứng dụng API", "admin", nil, ``, ``},
+	{"GET", "/api/admin/spotify", "Admin", "Nhật ký chuyển Spotify → YouTube (khớp / không khớp)", "admin", nil, ``, ``},
+	{"DELETE", "/api/admin/spotify/{id}", "Admin", "Quên kết quả khớp của một bài Spotify (lần sau tìm lại)", "admin", nil, ``, ``},
 	{"POST", "/api/admin/users", "Admin", "Tạo tài khoản", "admin", nil, `{"email":"…","role":"listener","storageLimitMb":2048,"sendInvite":true}`, ``},
 	{"PATCH", "/api/admin/users/{id}", "Admin", "Sửa vai trò, email, giới hạn, khoá, mật khẩu", "admin", nil, `{"storageLimitMb":4096}`, ``},
 	{"DELETE", "/api/admin/users/{id}", "Admin", "Xoá tài khoản", "admin", nil, ``, ``},

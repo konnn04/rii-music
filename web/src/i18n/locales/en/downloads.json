@@ -8,8 +8,8 @@
   },
   "form": {
     "label": "YouTube link or search query",
-    "placeholder": "https://www.youtube.com/watch?v=…\nhttps://www.youtube.com/playlist?list=…\nor: Song title Artist",
-    "hint": "One item per line, up to 50. Playlists are split into individual tracks. Existing tracks are skipped.",
+    "placeholder": "https://www.youtube.com/watch?v=…\nhttps://open.spotify.com/playlist/…\nor: Song title Artist",
+    "hint": "One item per line, up to 50: YouTube / YouTube Music links, Spotify links (track, album, playlist, artist: matched on YouTube Music) or search words. Playlists are split into tracks. Existing tracks are skipped.",
     "paste": "Paste",
     "open": "Download music",
     "title": "Download music"
@@ -35,5 +35,9 @@
     "searchPrefix": "Search: {query}",
     "progress": "Progress",
     "removeFromList": "Remove from list"
+  },
+  "spotify": {
+    "save": "Save as a playlist",
+    "imported": "Downloading “{title}”: {n} songs"
   }
 }

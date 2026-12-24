@@ -6,17 +6,18 @@
   },
   "api": {
     "title": "API",
-    "tip": "Personal tokens let scripts or other apps use your library through the API. A token acts as your account: keep it secret and revoke it when unused.",
-    "namePlaceholder": "Token name (e.g. download script)",
-    "create": "Create token",
-    "onlyOnce": "Copy it now: the token is shown only once.",
+    "tip": "Other software uses your library through the API with an app made by the admin (client ID + secret, exchanged for short-lived tokens limited to the scopes granted).",
     "unnamed": "Unnamed",
     "created": "created {ago}",
     "used": "used {ago}",
     "neverUsed": "never used",
     "revoke": "Revoke",
     "revoked": "Token revoked",
-    "docs": "API documentation"
+    "docs": "API documentation",
+    "appsAdmin": "Integrations (bots, scripts, other services) now use API apps: create one in Admin → API apps, each with its own client ID, secret and scopes.",
+    "appsUser": "To let other software use the API, ask the admin for an API app (Admin → API apps).",
+    "openApps": "Open Admin → API apps",
+    "legacy": "Personal tokens made before (still work; move to an API app and revoke them):"
   },
   "discord": {
     "title": "Discord status",

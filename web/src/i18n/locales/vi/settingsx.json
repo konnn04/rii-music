@@ -6,17 +6,18 @@
   },
   "api": {
     "title": "API",
-    "tip": "Token cá nhân để script hoặc ứng dụng khác dùng thư viện của bạn qua API. Token hành động như chính tài khoản của bạn: giữ kín, thu hồi khi không dùng.",
-    "namePlaceholder": "Tên token (vd: script tải nhạc)",
-    "create": "Tạo token",
-    "onlyOnce": "Chép ngay: token chỉ hiện một lần.",
+    "tip": "Phần mềm khác dùng thư viện qua API bằng một ứng dụng do admin tạo (client ID + secret, đổi lấy token có thời hạn và chỉ có những quyền được cấp).",
     "unnamed": "Không tên",
     "created": "tạo {ago}",
     "used": "dùng {ago}",
     "neverUsed": "chưa dùng",
     "revoke": "Thu hồi",
     "revoked": "Đã thu hồi token",
-    "docs": "Xem tài liệu API"
+    "docs": "Xem tài liệu API",
+    "appsAdmin": "Tích hợp (bot, script, dịch vụ khác) giờ dùng ứng dụng API: tạo trong Quản trị → Ứng dụng API, mỗi ứng dụng có client ID, secret và quyền riêng.",
+    "appsUser": "Muốn cho phần mềm khác dùng API, nhờ admin tạo một ứng dụng API (Quản trị → Ứng dụng API).",
+    "openApps": "Mở Quản trị → Ứng dụng API",
+    "legacy": "Token cá nhân tạo trước đây (vẫn dùng được, nên chuyển sang ứng dụng API rồi thu hồi):"
   },
   "discord": {
     "title": "Trạng thái Discord",

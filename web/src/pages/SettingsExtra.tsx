@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, type APIToken, type Settings } from "@/lib/api";
-import { queryClient, useSettings } from "@/lib/queries";
+import { queryClient, useMe, useSettings } from "@/lib/queries";
 import { fmtAgo, fmtBytes } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -64,48 +64,28 @@ export function LanguageSettings() {
   );
 }
 
-/** Personal API tokens for scripts (see /docs). */
+/** API access: integrations are apps made by an admin (Admin → Ứng dụng API).
+ *  Personal tokens made before still work and can be revoked here. */
 export function ApiTokens() {
+  const me = useMe();
   const tokens = useQuery({ queryKey: ["tokens"], queryFn: () => api<APIToken[]>("/api/tokens") });
-  const [name, setName] = useState("");
-  const [fresh, setFresh] = useState<string | null>(null);
-  const create = async () => {
-    try {
-      const r = await api<{ token: string }>("/api/tokens", { method: "POST", json: { kind: "api", name: name.trim() } });
-      setFresh(r.token);
-      setName("");
-      queryClient.invalidateQueries({ queryKey: ["tokens"] });
-    } catch (e) {
-      toast((e as Error).message, "error");
-    }
-  };
   const revoke = async (id: string) => {
     await api(`/api/tokens/${id}`, { method: "DELETE" });
     queryClient.invalidateQueries({ queryKey: ["tokens"] });
     toast(t("settingsx.api.revoked"));
   };
   const list = (tokens.data ?? []).filter((x) => x.kind === "api");
+  const isAdmin = me.data?.user.role === "admin";
   return (
     <Card title={t("settingsx.api.title")} icon="code" tip={t("settingsx.api.tip")}>
       <div className="flex flex-col gap-3 py-4">
-        <div className="flex gap-2">
-          <input className="input h-11 min-w-0 flex-1" placeholder={t("settingsx.api.namePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
-          <Button icon="key" onClick={create}>
-            {t("settingsx.api.create")}
-          </Button>
-        </div>
-        {fresh && (
-          <div className="rounded-control bg-accent-soft p-3 text-body-sm">
-            <div className="mb-2 flex items-center gap-2">
-              <Icon name="alert" size={16} className="text-accent" />
-              {t("settingsx.api.onlyOnce")}
-            </div>
-            <div className="flex items-center gap-2 rounded-control bg-surface-2 p-2">
-              <code className="min-w-0 flex-1 break-all font-mono text-caption">{fresh}</code>
-              <Button size="sm" icon="clipboard" onClick={() => copy(fresh)} aria-label={t("common.copy")} />
-            </div>
-          </div>
+        <p className="text-body-sm text-fg-muted">{t(isAdmin ? "settingsx.api.appsAdmin" : "settingsx.api.appsUser")}</p>
+        {isAdmin && (
+          <a href="/admin" className="inline-flex items-center gap-2 text-label text-accent hover:underline">
+            <Icon name="key" size={16} /> {t("settingsx.api.openApps")}
+          </a>
         )}
+        {list.length > 0 && <div className="text-caption text-fg-muted">{t("settingsx.api.legacy")}</div>}
         {list.map((tk) => (
           <div key={tk.id} className="flex items-center gap-3 text-body-sm">
             <Icon name="key" size={18} className="text-fg-muted" />

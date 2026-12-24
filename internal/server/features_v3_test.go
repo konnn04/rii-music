@@ -63,13 +63,18 @@ func TestRadioKeepsOneLanguage(t *testing.T) {
 }
 
 func TestAPITokens(t *testing.T) {
-	_, ts := newTestServer(t)
-	admin, _ := loginAdmin(t, ts.URL)
-	code, created := admin.do("POST", "/api/tokens", map[string]string{"kind": "api", "name": "script"})
-	if code != 201 {
-		t.Fatalf("create token: %d", code)
+	s, ts := newTestServer(t)
+	admin, uid := loginAdmin(t, ts.URL)
+	// New personal API tokens are refused (apps replace them); one made
+	// before keeps working until revoked.
+	if code, _ := admin.do("POST", "/api/tokens", map[string]string{"kind": "api", "name": "script"}); code != 400 {
+		t.Fatalf("new personal api token: %d", code)
 	}
-	tok := created["token"].(string)
+	tok, tokID := "rii_"+strings.Repeat("b", 40), newID()
+	if _, err := s.db.Exec(`INSERT INTO api_tokens(id, user_id, kind, name, token_hash, prefix, created_at) VALUES (?,?,'api','script',?,'rii_bbbb',?)`, tokID, uid, hashToken(tok), nowMs()); err != nil {
+		t.Fatal(err)
+	}
+	created := map[string]any{"info": map[string]any{"id": tokID}}
 	call := func(path, tok string) int {
 		req, _ := http.NewRequest("GET", ts.URL+path, nil)
 		req.Header.Set("Authorization", "Bearer "+tok)
@@ -192,10 +197,14 @@ func TestBrandingInIndex(t *testing.T) {
 
 // Every endpoint in the API docs must exist (docs can't drift from routes).
 func TestDocsMatchRoutes(t *testing.T) {
-	_, ts := newTestServer(t)
-	admin, _ := loginAdmin(t, ts.URL)
-	_, created := admin.do("POST", "/api/tokens", map[string]string{"kind": "api"})
-	tok := created["token"].(string) // a bearer token survives the documented logout call
+	s, ts := newTestServer(t)
+	admin, uid := loginAdmin(t, ts.URL)
+	// A bearer token survives the documented logout call. New personal API
+	// tokens are no longer issued; one made before still works.
+	tok := "rii_" + strings.Repeat("a", 40)
+	if _, err := s.db.Exec(`INSERT INTO api_tokens(id, user_id, kind, name, token_hash, prefix, created_at) VALUES (?,?,'api','test',?,'rii_aaaa',?)`, newID(), uid, hashToken(tok), nowMs()); err != nil {
+		t.Fatal(err)
+	}
 	for _, d := range apiDocs {
 		if d.Path == "/api/events" || d.Path == "/api/auth/logout" {
 			continue // endless SSE stream / would end nothing for a token

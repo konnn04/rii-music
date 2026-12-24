@@ -88,7 +88,13 @@ func (s *Server) handleCreateToken(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &body) {
 		return
 	}
-	if body.Kind != "api" && body.Kind != "agent" {
+	if body.Kind == "api" {
+		// Integrations now use apps created by an admin (Admin → Ứng dụng API,
+		// POST /api/oauth/token). Existing personal API tokens keep working.
+		httpError(w, http.StatusBadRequest, "Token API cá nhân đã ngừng: nhờ admin tạo một ứng dụng API (Quản trị → Ứng dụng API)")
+		return
+	}
+	if body.Kind != "agent" {
 		httpError(w, http.StatusBadRequest, "Loại token không hợp lệ")
 		return
 	}

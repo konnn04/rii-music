@@ -50,6 +50,22 @@ Files: `follows.go`, migration 0003.
 
 Shared LRCLIB result per track plus per-user choices; resolution order is mine > community (≥ 2 users picked the same LRCLIB id) > automatic.
 
+**Word timing** (`wordtiming.go`, `GET …/lyrics/words`). An estimate from the audio, not a trained aligner: ffmpeg decodes to stereo, the voice is taken as what is in the centre, drums are masked (median filters in time and frequency), and an onset curve marks new syllables. For each line a DP places word starts on onsets while keeping durations close to what the syllables suggest. Results are cached in `lyrics_words` by a hash of the lyrics; bump `wordTimingVersion` when the method changes. The client (`web/src/lyrics/`) falls back to an even spread when it fails.
+
+**Translation and romaji** (`lyricsextra.go`, `romaji.go`). Translations are cached by lyrics hash, language and service (per user for AI and LibreTranslate); keys are AES-GCM encrypted in `user_secrets` and never returned. Addresses users enter may not point into the private network unless they are admins or the app runs in local mode. Romaji uses kagome with the IPA dictionary (about +12 MB).
+
+**Drawing.** `SungLine` writes `--p` and `data-s` on each word every frame, outside React; `lyrics/fx.css` turns them into the effect.
+
+## Player themes
+
+`web/src/studio/`: `PlayerStudio` is the full player, themes are style sheets (`themes/*.css` built in, the user's in settings as `playerThemes`). `css.ts` parses a theme, drops rules that load addresses, rewrites `.rp` to `:scope` and wraps the rest in `@scope (.rp)`. The hooks in [themes.md](themes.md) are a contract with saved themes: don't rename them.
+
+## Desktop window and taskbar (Windows)
+
+`frame.rs`: the window has no system frame; `TitleBar.tsx` (and the setup page) draw it, and calling `frame_state` claims it. A page that doesn't within 4 s of loading, such as an older server's web app, gets the system frame back. The bar's height is `--titlebar-h`, 0 elsewhere; `pt-safe` includes it.
+
+`taskbar.rs`: Windows 11 has no API to add to the taskbar, so the song card is a separate no-activate topmost window (`/mini?bar=1`) that a thread keeps over the taskbar every 250 ms. It hides for full-screen apps, an auto-hidden or vertical taskbar, and when nothing plays.
+
 ## Share links
 
 `/s/<trackId>-<hmac>`. Signed-out visitors get a 30 s preview (stream-copied by ffmpeg from about 25 % in, cached in `data/previews`). Share pages are `noindex`; only the site root is indexable.

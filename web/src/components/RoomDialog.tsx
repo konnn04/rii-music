@@ -25,7 +25,7 @@ function InitialAvatar({ name, size = 32 }: { name: string; size?: number }) {
 }
 
 /** Header/toolbar button that opens the Nghe chung dialog and shows live room status. */
-export function RoomButton({ className = "" }: { className?: string }) {
+export function RoomButton({ className = "", small = false }: { className?: string; small?: boolean }) {
   const room = useRoom((s) => s.room);
   const status = useRoom((s) => s.status);
   const [open, setOpen] = useState(false);
@@ -39,7 +39,8 @@ export function RoomButton({ className = "" }: { className?: string }) {
         <IconButton
           icon="users"
           label={t("room.title")}
-          size={22}
+          size={small ? 18 : 22}
+          className={small ? "!size-8" : ""}
           active={!!room}
           onClick={() => setOpen(true)}
         />

@@ -16,7 +16,10 @@ import { toast } from "../ui/Toast";
 import { TRACK_DRAG_MIME, useScrollEl } from "../TrackList";
 import { GlobalDialogs, openDialog } from "../dialogs";
 import { MiniPlayer, PlayerBar } from "./PlayerBar";
-import { LyricsFullscreen, MobileNowPlaying, RightPanel } from "./NowPlaying";
+import { MobileNowPlaying, RightPanel } from "./NowPlaying";
+import { PlayerStudio } from "@/studio/PlayerStudio";
+import { StudioPanel } from "@/studio/StudioPanel";
+import { useApplyTheme } from "@/studio/themes";
 import { Tooltip } from "../ui/Tooltip";
 import { t, tn, syncLang } from "@/i18n";
 import { useBranding } from "@/lib/branding";
@@ -31,6 +34,7 @@ import { handleDeepLink } from "@/lib/deeplink";
 import { RoomButton, RoomStrip } from "@/components/RoomDialog";
 import { FollowedRow } from "@/components/Follow";
 import { useAppMode } from "@/lib/desktop";
+import { useFrame } from "@/lib/frame";
 import { useKaraoke } from "@/karaoke/store";
 
 const KaraokeView = lazy(() => import("@/karaoke/KaraokeView"));
@@ -88,10 +92,11 @@ export function AppShell() {
     if (desktop && usePlayer.getState().npOpen) usePlayer.getState().setNp(false);
   }, [desktop]);
   useShortcuts();
+  useApplyTheme();
 
   return (
     <>
-      <div className="flex h-dvh flex-col overflow-hidden bg-canvas">
+      <div className="flex h-dvh flex-col overflow-hidden bg-canvas pt-titlebar">
         <MobileHeader innerRef={setHeaderEl} />
         <PullToRefresh scrollEl={scrollEl ?? null} headerEl={headerEl} />
         <div className="flex min-h-0 flex-1 gap-2 md:p-2 md:pb-0">
@@ -116,12 +121,13 @@ export function AppShell() {
         </div>
       </div>
       {!desktop && <MobileNowPlaying />}
-      <LyricsFullscreen />
+      <PlayerStudio />
       {karaokeOpen && (
         <Suspense fallback={null}>
           <KaraokeView />
         </Suspense>
       )}
+      <StudioPanel />
       <OfflineBanner />
       <GlobalDialogs />
       {settings.data && !settings.data.onboarded && <Onboarding />}
@@ -353,6 +359,7 @@ function TopBar() {
   const [q, setQ] = useState(qParam);
   useEffect(() => setQ(qParam), [qParam]);
   const timer = useRef<number | null>(null);
+  const frame = useFrame((s) => s.custom);
 
   const go = (v: string, replace = true) =>
     navigate({ to: "/search", search: (prev: Record<string, unknown>) => ({ ...prev, q: v || undefined }), replace: pathname === "/search" && replace });
@@ -384,11 +391,14 @@ function TopBar() {
           className="input h-11 w-full !rounded-full pl-10"
         />
       </form>
-      <div className="ml-auto flex items-center gap-1">
-        <HeaderLinks />
-        <AccountChip />
-        <LogoutButton />
-      </div>
+      {/* The desktop app has these in its title bar. */}
+      {!frame && (
+        <div className="ml-auto flex items-center gap-1">
+          <HeaderLinks />
+          <AccountChip />
+          <LogoutButton />
+        </div>
+      )}
     </div>
   );
 }
@@ -418,7 +428,7 @@ function OfflineBanner() {
 }
 
 /** Tải về (with the number of active downloads) and Quản trị as header icons. */
-function HeaderLinks() {
+export function HeaderLinks({ small = false }: { small?: boolean }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const jobs = useActiveJobs();
   const isAdmin = useMe().data?.user.role === "admin";
@@ -434,9 +444,9 @@ function HeaderLinks() {
                 to={n.to}
                 aria-label={label(n.key)}
                 aria-current={on ? "page" : undefined}
-                className={`focus-ring state-layer relative flex size-10 items-center justify-center rounded-full ${on ? "text-accent" : "text-fg-muted hover:text-fg"}`}
+                className={`focus-ring state-layer relative flex ${small ? "size-8" : "size-10"} items-center justify-center rounded-full ${on ? "text-accent" : "text-fg-muted hover:text-fg"}`}
               >
-                <Icon name={n.icon} size={22} />
+                <Icon name={n.icon} size={small ? 18 : 22} />
                 {n.to === "/downloads" && jobs > 0 && (
                   <span className="absolute -right-0.5 top-0.5 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] font-semibold leading-4 text-fg-on-accent">{jobs}</span>
                 )}
@@ -444,7 +454,7 @@ function HeaderLinks() {
             </Tooltip>
           );
         })}
-      <RoomButton />
+      <RoomButton small={small} />
     </>
   );
 }
@@ -502,7 +512,7 @@ function MobileHeader({ innerRef }: { innerRef?: (el: HTMLElement | null) => voi
   const brand = useBranding();
   const me = useMe().data?.user;
   return (
-    <header ref={innerRef} className="flex h-[calc(48px+env(safe-area-inset-top))] shrink-0 items-center gap-2 bg-canvas px-4 pt-safe md:hidden">
+    <header ref={innerRef} className="flex h-[calc(48px+env(safe-area-inset-top))] shrink-0 items-center gap-2 bg-canvas px-4 pt-[env(safe-area-inset-top)] md:hidden">
       <Link to="/" className="focus-ring flex min-w-0 items-center gap-2 rounded-control">
         <img src={brand.logoUrl} alt="" className="size-7 shrink-0 rounded-xs object-contain" />
         <span className="truncate text-title-3 tracking-tight">{brand.name}</span>

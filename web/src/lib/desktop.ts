@@ -80,6 +80,23 @@ export function useAppMode(): AppMode {
   return m === "local" || m === "client" ? m : "server";
 }
 
+export type TaskbarPlace = "off" | "left" | "right";
+
+/** Where the taskbar shows the current song; null when this app can't. */
+export async function getTaskbarPlayer(): Promise<TaskbarPlace | null> {
+  try {
+    return (await window.__TAURI__?.core?.invoke<TaskbarPlace | null>("get_taskbar_player")) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function setTaskbarPlayer(place: TaskbarPlace): Promise<void> {
+  await window.__TAURI__?.core?.invoke("set_taskbar_player", { place });
+  resendNowPlaying();
+  window.setTimeout(resendNowPlaying, 1500); // after its page has loaded
+}
+
 let initialized = false;
 
 // ── Discord: straight to the Discord client on this computer ────────────

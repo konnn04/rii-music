@@ -1,0 +1,103 @@
+{
+  "title": "Look & lyrics",
+  "open": "Look and lyric effects",
+  "close": "Close player",
+  "mini": "Mini player",
+  "lyricsSide": "Lyrics beside artwork",
+  "lyricsFull": "Full-screen lyrics",
+  "translateOn": "Show translation",
+  "translateOff": "Hide translation",
+  "romajiOn": "Show romaji",
+  "romajiOff": "Hide romaji",
+  "layout": {
+    "title": "Layout",
+    "side": "Artwork and lyrics",
+    "full": "Lyrics only"
+  },
+  "fx": {
+    "title": "Lyric effect",
+    "sample": "Sing with me",
+    "lite": "Lite mode is on: words light up without effects.",
+    "none": "Plain",
+    "sweep": "Sweep",
+    "glow": "Glow",
+    "sparkle": "Sparkle",
+    "wave": "Wave",
+    "bounce": "Bounce",
+    "3d": "3D",
+    "focus": "Focus"
+  },
+  "words": {
+    "title": "Words light up",
+    "tip": "With the voice: the server listens to the song once to estimate when each word is sung; dense music or backing vocals can throw it off a little. Evenly: words are spread over the line.",
+    "voice": "With the voice",
+    "linear": "Evenly",
+    "line": "Whole line"
+  },
+  "romaji": {
+    "title": "Romanise Japanese",
+    "hint": "Shows how to read Japanese lyrics in Latin letters."
+  },
+  "translate": {
+    "title": "Translate lyrics",
+    "hint": "Shows a translation under each line.",
+    "to": "Translate into",
+    "auto": "Same as the interface",
+    "via": "Translate with",
+    "viaTip": "Free uses MyMemory, with a daily limit shared by the whole server. AI usually reads more naturally but needs your own API key. Lyrics are sent to the service you choose.",
+    "free": "Free",
+    "aiUrl": "API address (OpenAI-compatible)",
+    "aiModel": "Model name",
+    "aiModelHint": "Copy it from the service's site",
+    "libreUrl": "LibreTranslate address",
+    "key": "API key",
+    "keyKept": "Key saved. Type to replace it",
+    "keyEmpty": "Paste your key",
+    "keyNote": "The key is encrypted on the server and never shown again.",
+    "keySaved": "API key saved",
+    "keyRemoved": "API key removed"
+  },
+  "themes": {
+    "title": "Player theme",
+    "hint": "For the full player (L key); follows your account.",
+    "default": "Default",
+    "vinyl": "Vinyl",
+    "wave": "Ocean wave",
+    "neon": "Neon",
+    "poster": "Poster",
+    "cassette": "Cassette"
+  },
+  "css": {
+    "title": "Your own CSS",
+    "settingsHint": "Opens the player with the editor, so changes show at once.",
+    "openEditor": "Open editor",
+    "edit": "Edit CSS",
+    "copy": "Make my own copy",
+    "import": "Import file",
+    "export": "Export file",
+    "newName": "My theme",
+    "copyName": "My {name}",
+    "name": "Theme name",
+    "saved": "Theme saved",
+    "deleteConfirm": "Delete the theme “{name}”?",
+    "tip": "A theme is a CSS file that only affects the player. Web addresses in it are dropped; embedded data: images work.",
+    "tooMany": "Up to {n} own themes. Delete one and try again.",
+    "tooLong": "The CSS is over 32 KB.",
+    "invalid": "No readable CSS rules. Check the braces.",
+    "removed": "Dropped {n} rules that load web addresses or files.",
+    "hooks": "Classes and variables you can use",
+    "hook": {
+      "root": "The whole player; has data-playing while playing",
+      "backdrop": "Background layer, hidden by default",
+      "art": "Artwork frame, disc and cover",
+      "deco": "Two decorations, hidden by default",
+      "wave": "Audio spectrum; --wave-style: bars, line or ring; --wave-color",
+      "title": "Song title and artist",
+      "line": "Lyric line: past, now or next",
+      "sub": "Romaji and translation",
+      "vars": "Beat, loudness and song progress, 0 to 1",
+      "colors": "Cover image and accent colour",
+      "lyric": "Colours of sung and upcoming words, and the glow"
+    }
+  }
+}

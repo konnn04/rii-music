@@ -68,7 +68,7 @@
     "seek": "Seek 5 seconds",
     "prevNext": "Previous / next track",
     "mute": "Mute / unmute",
-    "lyrics": "Full-screen lyrics",
+    "lyrics": "Full player",
     "queue": "Queue"
   },
   "autoDl": {
@@ -186,11 +186,28 @@
     "installing": "Downloading the update, the app will restart…",
     "mode": "Mode",
     "switchMode": "Switch mode…",
-    "switchConfirm": "Go back to the mode screen? Playback stops; your local-mode data is kept."
+    "switchConfirm": "Go back to the mode screen? Playback stops; your local-mode data is kept.",
+    "taskbar": "Song on the taskbar",
+    "taskbarHint": "A small card on the Windows taskbar with a play button. Hides while an app is full screen.",
+    "taskbarOff": "Off",
+    "taskbarLeft": "Left",
+    "taskbarRight": "By the clock"
   },
   "device": {
     "name": "This device's name",
     "hint": "Shown to your other devices for remote control. Now: {name}",
-    "saved": "This device is now called “{name}”"
+    "saved": "This device is now called “{name}”",
+    "title": "This device"
+  },
+  "tabs": {
+    "general": "General",
+    "playback": "Playback",
+    "look": "Appearance",
+    "lyrics": "Lyrics & karaoke",
+    "library": "Downloads & offline",
+    "desktop": "Desktop app",
+    "connect": "Connections",
+    "data": "Data",
+    "about": "Shortcuts & about"
   }
 }

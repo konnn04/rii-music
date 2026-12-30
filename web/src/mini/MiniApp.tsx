@@ -15,6 +15,9 @@ const empty: MiniState = { title: "", artist: "", playing: false, cover: "" };
 
 const invoke = <T = unknown,>(cmd: string, args?: Record<string, unknown>) => window.__TAURI__?.core?.invoke<T>(cmd, args);
 
+// The same page is the card on the Windows taskbar (desktop/src-tauri/src/taskbar.rs).
+const taskbar = new URLSearchParams(location.search).has("bar");
+
 function MiniApp() {
   const [state, setState] = useState<MiniState>(empty);
   const [imgErr, setImgErr] = useState(false);
@@ -62,6 +65,34 @@ function MiniApp() {
   const send = (cmd: "toggle" | "next" | "prev" | "show") => {
     void invoke("mini_cmd", { cmd })?.catch(() => {});
   };
+
+  if (taskbar) {
+    const btn = "size-7 shrink-0 items-center justify-center rounded-full text-white/80 hover:bg-white/15 hover:text-white";
+    return (
+      <div className="group flex h-dvh w-full select-none items-center gap-2 overflow-hidden rounded-lg bg-[#1b1d24]/95 px-1.5 text-white ring-1 ring-inset ring-white/10">
+        <button type="button" onClick={() => send("show")} title={t("player.miniOpenApp")} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+          {state.cover && !imgErr ? (
+            <img src={state.cover} alt="" draggable={false} onError={() => setImgErr(true)} className="aspect-square h-[calc(100dvh-10px)] max-h-9 shrink-0 rounded-sm object-cover" />
+          ) : (
+            <Icon name="music-note" size={18} className="mx-1 shrink-0 text-white/60" />
+          )}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[12px] font-medium leading-[15px]">{state.title || t("ui.player.nothingPlaying")}</span>
+            <span className="block truncate text-[11px] leading-[14px] text-white/65">{state.artist}</span>
+          </span>
+        </button>
+        <button type="button" onClick={() => send("prev")} aria-label={t("ui.player.prevTrack")} title={t("ui.player.prevTrack")} className={`${btn} hidden group-hover:flex`}>
+          <Icon name="skip-back" size={15} />
+        </button>
+        <button type="button" onClick={() => send("toggle")} aria-label={state.playing ? t("common.pause") : t("common.play")} className={`${btn} flex`}>
+          <Icon name={state.playing ? "pause" : "play"} size={15} />
+        </button>
+        <button type="button" onClick={() => send("next")} aria-label={t("ui.player.nextTrack")} title={t("ui.player.nextTrack")} className={`${btn} hidden group-hover:flex`}>
+          <Icon name="skip-forward" size={15} />
+        </button>
+      </div>
+    );
+  }
 
   const close = () => {
     void invoke("toggle_mini_player")?.catch(() => {});
@@ -158,7 +189,7 @@ function MiniApp() {
 export function mount(): void {
   document.documentElement.dataset.theme = "dark";
   for (const el of [document.documentElement, document.body]) {
-    el.style.background = "#0E0F12";
+    el.style.background = taskbar ? "transparent" : "#0E0F12";
     el.style.overflow = "hidden";
     el.style.userSelect = "none";
   }

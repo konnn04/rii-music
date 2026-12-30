@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiTokens, DiscordPresence, LanguageSettings } from "./SettingsExtra";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Group, Row, Segmented, Toggle } from "@/components/ui/form";
+import { LyricsSettings } from "@/lyrics/LyricsSettings";
+import { openStudioPanel } from "@/studio/state";
+import { ThemePicker } from "@/studio/ThemePicker";
 import { api, type AutoDLStatus, type Me, type Settings } from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
 import { fmtAgo, fmtBytes } from "@/lib/format";
@@ -22,11 +26,24 @@ import { useIsMobile } from "@/lib/useMedia";
 import { UI_SCALES, getUiScale, setUiScale } from "@/lib/uiScale";
 import { undoDislike, useDisliked } from "@/lib/dislike";
 import { setLiteMode, useLite, type LiteMode } from "@/lib/lite";
-import { getDesktopAutostart, isDesktop, openDesktopPath, pickDesktopFolder, setDesktopAutostart, useAppMode, checkDesktopUpdate, installDesktopUpdate, type DesktopUpdate } from "@/lib/desktop";
+import { getDesktopAutostart, isDesktop, openDesktopPath, pickDesktopFolder, setDesktopAutostart, getTaskbarPlayer, setTaskbarPlayer, type TaskbarPlace, useAppMode, checkDesktopUpdate, installDesktopUpdate, type DesktopUpdate } from "@/lib/desktop";
 import { browserDeviceName, customDeviceName, deviceName, setCustomDeviceName } from "@/player/sync";
 import { clearInstrumentals } from "@/karaoke/separate";
 import { setKaraokeModel, useKaraoke } from "@/karaoke/store";
 import { ModelPicker } from "@/karaoke/ModelPicker";
+
+export type SettingsTab = "general" | "playback" | "look" | "lyrics" | "library" | "desktop" | "connect" | "data" | "about";
+const SETTINGS_TABS: readonly { id: SettingsTab; icon: IconName }[] = [
+  { id: "general", icon: "users" },
+  { id: "playback", icon: "play" },
+  { id: "look", icon: "palette" },
+  { id: "lyrics", icon: "lyrics" },
+  { id: "library", icon: "download" },
+  { id: "desktop", icon: "devices" },
+  { id: "connect", icon: "plug" },
+  { id: "data", icon: "trash" },
+  { id: "about", icon: "info" },
+];
 
 export function SettingsPage() {
   const { data } = useSettings();
@@ -36,8 +53,12 @@ export function SettingsPage() {
   const mobile = useIsMobile();
   const isAdmin = useMe().data?.user.role === "admin";
   const isLocal = useAppMode() === "local";
+  const want = useRouterState({ select: (r) => (r.location.search as { tab?: string }).tab });
   if (!data) return <Spinner />;
   const set = (p: Partial<Settings>) => save.mutate(p);
+
+  const tabs = SETTINGS_TABS.filter((x) => (x.id !== "desktop" || isDesktop()) && (x.id !== "connect" || isDesktop() || !isLocal));
+  const tab = tabs.find((x) => x.id === want)?.id ?? "general";
 
   return (
     <div>
@@ -54,115 +75,200 @@ export function SettingsPage() {
           </div>
         }
       />
-      <div className="flex max-w-2xl flex-col gap-6 px-4 md:px-6">
-        {!isLocal && <AccountSettings />}
-        <LanguageSettings />
-
-        <Group title={t("settings.playback.title")} icon="play">
-          <DeviceNameRow />
-          <Row
-            label={t("settings.playback.crossfade")}
-            hint={data.crossfadeSec === 0 ? t("settings.playback.crossfadeOff") : tn("settings.playback.crossfadeOn", cf ?? data.crossfadeSec)}
-          >
-            <div className="flex w-full items-center gap-3 md:w-56">
-              <Slider
-                label={t("settings.playback.crossfadeDuration")}
-                value={cf ?? data.crossfadeSec}
-                max={12}
-                step={1}
-                onChange={setCf}
-                onCommit={(v) => {
-                  set({ crossfadeSec: v });
-                  setCf(null);
-                }}
-                className="flex-1"
-                valueText={tn("settings.playback.seconds", cf ?? data.crossfadeSec)}
-              />
-              <span className="w-8 text-right text-label tabular">{cf ?? data.crossfadeSec}s</span>
-            </div>
-          </Row>
-          <Toggle label={t("settings.playback.gapless")} hint={t("settings.playback.gaplessHint")} on={data.gaplessAlbum} set={(v) => set({ gaplessAlbum: v })} />
-          <Toggle label={t("settings.playback.normalize")} hint={t("settings.playback.normalizeHint")} on={data.normalize} set={(v) => set({ normalize: v })} />
-          <Toggle
-            label={t("settings.playback.simpleMode")}
-            hint={t(isIOS ? "settings.playback.simpleModeHintIos" : "settings.playback.simpleModeHint")}
-            on={engine.simpleMode}
-            set={(v) => engine.setSimpleMode(v)}
-          />
-          <Row label={t("sound.title")} hint={t("sound.settingsHint")}>
-            <SoundButton variant="button" />
-          </Row>
-          <KaraokeCacheRow />
-        </Group>
-
-        <AutoDownloadSettings data={data} set={set} />
-        <OfflineSettings />
-        <DislikedSettings />
-
-        <Group title={t("settings.appearance.title")} icon="sun">
-          <Row label={t("settings.appearance.theme")}>
-            <Segmented
-              value={data.theme}
-              options={[
-                ["dark", t("settings.appearance.dark")],
-                ["light", t("settings.appearance.light")],
-                ["system", t("settings.appearance.system")],
-              ]}
-              onChange={(v) => set({ theme: v as Settings["theme"] })}
-            />
-          </Row>
-          <AccentPicker value={data.accent} onChange={(accent) => set({ accent })} />
-          {mobile && (
-            <Row label={t("settings.appearance.uiScale")} hint={t("settings.appearance.uiScaleHint")}>
-              <Segmented
-                value={String(uiScale)}
-                options={UI_SCALES.map((s): [string, string] => [String(s), `${Math.round(s * 100)}%`])}
-                onChange={(v) => {
-                  const n = Number(v);
-                  setUiScale(n);
-                  setScaleState(n);
-                }}
-              />
-            </Row>
+      <div className="flex flex-col gap-4 px-4 md:px-6 lg:flex-row lg:gap-8">
+        <SettingsNav tabs={tabs} tab={tab} />
+        <div className="flex min-w-0 max-w-2xl flex-1 flex-col gap-6" role="tabpanel" id="settings-panel" aria-labelledby={"settings-tab-" + tab}>
+          {tab === "general" && (
+            <>
+              {!isLocal && <AccountSettings />}
+              <LanguageSettings />
+              <Group title={t("settings.device.title")} icon="devices">
+                <DeviceNameRow />
+              </Group>
+            </>
           )}
-          <Toggle
-            label={t("settings.appearance.visualizer")}
-            hint={t(engine.simpleMode ? "settings.appearance.visualizerSimple" : "settings.appearance.visualizerHint")}
-            on={data.visualizer}
-            set={(v) => set({ visualizer: v })}
-          />
-          <LiteRow />
-        </Group>
-
-        {isDesktop() && <DesktopSettings />}
-
-        {(isDesktop() || !isLocal) && <DiscordPresence />}
-        {!isLocal && <ApiTokens />}
-        <DataSettings />
-
-        <Group title={t("settings.shortcuts.title")} icon="keyboard">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 py-2 text-body-sm">
-            {[
-              ["Space", t("settings.shortcuts.playPause")],
-              ["← / →", t("settings.shortcuts.seek")],
-              ["Shift + ← / →", t("settings.shortcuts.prevNext")],
-              ["M", t("settings.shortcuts.mute")],
-              ["L", t("settings.shortcuts.lyrics")],
-              ["K", t("karaoke.shortcutToggle")],
-              ["Q", t("settings.shortcuts.queue")],
-              ["/", t("common.nav.search")],
-            ].map(([k, v]) => (
-              <div key={k} className="contents">
-                <dt>
-                  <kbd className="rounded-xs bg-surface-2 px-2 py-0.5 font-sans text-caption">{k}</kbd>
-                </dt>
-                <dd className="text-fg-muted">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </Group>
-        <AboutCard />
+          {tab === "playback" && (
+            <Group title={t("settings.playback.title")} icon="play">
+              <Row
+                label={t("settings.playback.crossfade")}
+                hint={data.crossfadeSec === 0 ? t("settings.playback.crossfadeOff") : tn("settings.playback.crossfadeOn", cf ?? data.crossfadeSec)}
+              >
+                <div className="flex w-full items-center gap-3 md:w-56">
+                  <Slider
+                    label={t("settings.playback.crossfadeDuration")}
+                    value={cf ?? data.crossfadeSec}
+                    max={12}
+                    step={1}
+                    onChange={setCf}
+                    onCommit={(v) => {
+                      set({ crossfadeSec: v });
+                      setCf(null);
+                    }}
+                    className="flex-1"
+                    valueText={tn("settings.playback.seconds", cf ?? data.crossfadeSec)}
+                  />
+                  <span className="w-8 text-right text-label tabular">{cf ?? data.crossfadeSec}s</span>
+                </div>
+              </Row>
+              <Toggle label={t("settings.playback.gapless")} hint={t("settings.playback.gaplessHint")} on={data.gaplessAlbum} set={(v) => set({ gaplessAlbum: v })} />
+              <Toggle label={t("settings.playback.normalize")} hint={t("settings.playback.normalizeHint")} on={data.normalize} set={(v) => set({ normalize: v })} />
+              <Toggle
+                label={t("settings.playback.simpleMode")}
+                hint={t(isIOS ? "settings.playback.simpleModeHintIos" : "settings.playback.simpleModeHint")}
+                on={engine.simpleMode}
+                set={(v) => engine.setSimpleMode(v)}
+              />
+              <Row label={t("sound.title")} hint={t("sound.settingsHint")}>
+                <SoundButton variant="button" />
+              </Row>
+            </Group>
+          )}
+          {tab === "look" && (
+            <>
+            <Group title={t("settings.appearance.title")} icon="sun">
+              <Row label={t("settings.appearance.theme")}>
+                <Segmented
+                  value={data.theme}
+                  options={[
+                    ["dark", t("settings.appearance.dark")],
+                    ["light", t("settings.appearance.light")],
+                    ["system", t("settings.appearance.system")],
+                  ]}
+                  onChange={(v) => set({ theme: v as Settings["theme"] })}
+                />
+              </Row>
+              <AccentPicker value={data.accent} onChange={(accent) => set({ accent })} />
+              {mobile && (
+                <Row label={t("settings.appearance.uiScale")} hint={t("settings.appearance.uiScaleHint")}>
+                  <Segmented
+                    value={String(uiScale)}
+                    options={UI_SCALES.map((s): [string, string] => [String(s), `${Math.round(s * 100)}%`])}
+                    onChange={(v) => {
+                      const n = Number(v);
+                      setUiScale(n);
+                      setScaleState(n);
+                    }}
+                  />
+                </Row>
+              )}
+              <Toggle
+                label={t("settings.appearance.visualizer")}
+                hint={t(engine.simpleMode ? "settings.appearance.visualizerSimple" : "settings.appearance.visualizerHint")}
+                on={data.visualizer}
+                set={(v) => set({ visualizer: v })}
+              />
+              <LiteRow />
+            </Group>
+              <Group title={t("studio.themes.title")} icon="palette">
+                <p className="py-3 text-body-sm text-fg-muted">{t("studio.themes.hint")}</p>
+                <ThemePicker />
+                <Row label={t("studio.css.title")} hint={t("studio.css.settingsHint")}>
+                  <Button icon="code" onClick={() => openStudioPanel(true)}>
+                    {t("studio.css.openEditor")}
+                  </Button>
+                </Row>
+              </Group>
+            </>
+          )}
+          {tab === "lyrics" && (
+            <>
+              <Group title={t("settings.tabs.lyrics")} icon="lyrics">
+                <LyricsSettings />
+              </Group>
+              <Group title={t("karaoke.title")} icon="mic">
+                <KaraokeCacheRow />
+              </Group>
+            </>
+          )}
+          {tab === "library" && (
+            <>
+              <AutoDownloadSettings data={data} set={set} />
+              <OfflineSettings />
+              <DislikedSettings />
+            </>
+          )}
+          {tab === "desktop" && <DesktopSettings />}
+          {tab === "connect" && (
+            <>
+              <DiscordPresence />
+              {!isLocal && <ApiTokens />}
+            </>
+          )}
+          {tab === "data" && <DataSettings />}
+          {tab === "about" && (
+            <>
+            <Group title={t("settings.shortcuts.title")} icon="keyboard">
+              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 py-2 text-body-sm">
+                {[
+                  ["Space", t("settings.shortcuts.playPause")],
+                  ["← / →", t("settings.shortcuts.seek")],
+                  ["Shift + ← / →", t("settings.shortcuts.prevNext")],
+                  ["M", t("settings.shortcuts.mute")],
+                  ["L", t("settings.shortcuts.lyrics")],
+                  ["K", t("karaoke.shortcutToggle")],
+                  ["Q", t("settings.shortcuts.queue")],
+                  ["/", t("common.nav.search")],
+                ].map(([k, v]) => (
+                  <div key={k} className="contents">
+                    <dt>
+                      <kbd className="rounded-xs bg-surface-2 px-2 py-0.5 font-sans text-caption">{k}</kbd>
+                    </dt>
+                    <dd className="text-fg-muted">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Group>
+              <AboutCard />
+            </>
+          )}
+        </div>
       </div>
+    </div>
+  );
+}
+
+/** Side menu on wide screens, a scrolling row of chips on phones. */
+function SettingsNav({ tabs, tab }: { tabs: readonly { id: SettingsTab; icon: IconName }[]; tab: SettingsTab }) {
+  const navigate = useNavigate();
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [tab]);
+  const go = (id: SettingsTab) => void navigate({ to: "/settings", search: { tab: id === "general" ? undefined : id }, replace: true });
+  const onKey = (e: React.KeyboardEvent) => {
+    const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    e.stopPropagation(); // not a seek
+    const next = tabs[(tabs.findIndex((x) => x.id === tab) + d + tabs.length) % tabs.length].id;
+    go(next);
+    document.getElementById("settings-tab-" + next)?.focus();
+  };
+  return (
+    <div
+      ref={box}
+      role="tablist"
+      aria-label={t("common.nav.settings")}
+      onKeyDown={onKey}
+      className="no-scrollbar -mx-4 flex shrink-0 gap-2 overflow-x-auto px-4 md:mx-0 md:px-0 lg:sticky lg:top-[calc(var(--spacing-topbar)+8px)] lg:w-52 lg:flex-col lg:gap-1 lg:self-start lg:overflow-visible"
+    >
+      {tabs.map((x) => (
+        <button
+          key={x.id}
+          id={"settings-tab-" + x.id}
+          role="tab"
+          aria-selected={tab === x.id}
+          aria-controls="settings-panel"
+          tabIndex={tab === x.id ? 0 : -1}
+          onClick={() => go(x.id)}
+          className={`focus-ring state-layer flex h-10 shrink-0 items-center gap-2.5 rounded-full px-4 text-label transition-colors lg:h-11 lg:rounded-control lg:px-3 ${
+            tab === x.id ? "bg-accent-soft text-fg" : "bg-surface-1 text-fg-muted hover:text-fg lg:bg-transparent"
+          }`}
+        >
+          <Icon name={x.icon} size={18} className={tab === x.id ? "text-accent" : ""} />
+          {t(`settings.tabs.${x.id}`)}
+        </button>
+      ))}
     </div>
   );
 }
@@ -410,52 +516,6 @@ function DislikedSettings() {
   );
 }
 
-function Group({ title, icon, children }: { title: string; icon: IconName; children: React.ReactNode }) {
-  return (
-    <section className="rounded-card bg-surface-1 px-4 py-2">
-      <h2 className="flex h-12 items-center gap-2 text-title-3">
-        <Icon name={icon} size={20} className="text-accent" />
-        {title}
-      </h2>
-      <div className="flex flex-col divide-y divide-line">{children}</div>
-    </section>
-  );
-}
-
-function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-3 py-4 md:flex-row md:items-center">
-      <div className="min-w-0 flex-1">
-        <div className="text-body">{label}</div>
-        {hint && <div className="text-body-sm text-fg-muted">{hint}</div>}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function Toggle({ label, hint, on, set }: { label: string; hint?: string; on: boolean; set: (v: boolean) => void }) {
-  return (
-    <div className="flex items-center gap-4 py-4">
-      <div className="min-w-0 flex-1">
-        <div className="text-body" id={`t-${label}`}>
-          {label}
-        </div>
-        {hint && <div className="text-body-sm text-fg-muted">{hint}</div>}
-      </div>
-      <button
-        role="switch"
-        aria-checked={on}
-        aria-labelledby={`t-${label}`}
-        onClick={() => set(!on)}
-        className={`focus-ring relative h-7 w-12 shrink-0 rounded-full transition-colors duration-fast ${on ? "bg-accent" : "bg-surface-4"}`}
-      >
-        <span className={`absolute top-1 size-5 rounded-full bg-fg transition-[left] duration-fast ${on ? "left-6 !bg-fg-on-accent" : "left-1"}`} />
-      </button>
-    </div>
-  );
-}
-
 /** Nghe offline: off by default; this device only. */
 function OfflineSettings() {
   const o = useOffline();
@@ -548,24 +608,6 @@ function Swatch({ on, label, onClick, style, children }: { on: boolean; label: s
       {children}
       {on && !children && <Icon name="check" size={18} className="text-[#0E0F12]" />}
     </button>
-  );
-}
-
-function Segmented({ value, options, onChange }: { value: string; options: [string, string][]; onChange: (v: string) => void }) {
-  return (
-    <div role="radiogroup" className="inline-flex rounded-control bg-surface-2 p-1">
-      {options.map(([k, label]) => (
-        <button
-          key={k}
-          role="radio"
-          aria-checked={value === k}
-          onClick={() => onChange(k)}
-          className={`focus-ring h-9 rounded-[6px] px-4 text-label transition-colors duration-fast ${value === k ? "bg-surface-4 text-fg" : "text-fg-muted hover:text-fg"}`}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -723,6 +765,36 @@ function UpdateRow() {
   );
 }
 
+/** The song playing now, on the Windows taskbar. */
+function TaskbarRow() {
+  const [place, setPlace] = useState<TaskbarPlace | null>(null);
+  useEffect(() => {
+    void getTaskbarPlayer().then(setPlace);
+  }, []);
+  if (!place) return null; // not Windows, or an older app
+  return (
+    <Row label={t("settings.desktop.taskbar")} hint={t("settings.desktop.taskbarHint")}>
+      <Segmented
+        label={t("settings.desktop.taskbar")}
+        value={place}
+        options={[
+          ["off", t("settings.desktop.taskbarOff")],
+          ["left", t("settings.desktop.taskbarLeft")],
+          ["right", t("settings.desktop.taskbarRight")],
+        ]}
+        onChange={(v) => {
+          const before = place;
+          setPlace(v as TaskbarPlace);
+          void setTaskbarPlayer(v as TaskbarPlace).catch((e: unknown) => {
+            setPlace(before);
+            toast(String((e as Error)?.message ?? e), "error");
+          });
+        }}
+      />
+    </Row>
+  );
+}
+
 function DesktopSettings() {
   const isLocal = useAppMode() === "local";
   const [autostart, setAutostartState] = useState(false);
@@ -803,6 +875,7 @@ function DesktopSettings() {
     <Group title={t("settings.desktop.title")} icon="devices">
       <Toggle label={t("settings.desktop.autostart")} on={autostart} set={(v) => void toggleAutostart(v)} />
       <UpdateRow />
+      <TaskbarRow />
       {isLocal && (
         <>
           <Row

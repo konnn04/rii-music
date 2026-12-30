@@ -1,0 +1,180 @@
+/* Lyric effects. SungLine writes on every word (.lw): --p (0–1 while sung) and
+   data-s (next | now | past); letters (.lc) know their place (--k of --n).
+   Colours: --ly-on (sung), --ly-off (to come), --ly-glow. */
+.ll {
+  --ly-on: var(--lyric-on, var(--vg-fg));
+  --ly-off: var(--lyric-off, color-mix(in srgb, var(--ly-on) 36%, transparent));
+  --ly-glow: var(--lyric-glow, var(--np-accent, var(--vg-accent)));
+  color: var(--ly-on);
+}
+.lw {
+  --p: 0;
+  display: inline-block;
+  position: relative;
+  white-space: pre;
+}
+.lc {
+  /* How far this letter is, from the word's progress. */
+  --c: clamp(0, var(--p) * var(--n) - var(--k), 1);
+  display: inline-block;
+  white-space: pre;
+}
+/* Long unbroken words may still wrap in narrow panels. */
+.ll:not([data-fx="wave"], [data-fx="bounce"], [data-fx="3d"]) .lw {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* Plain: each word lights up as it starts. */
+.ll[data-fx="none"] .lw {
+  color: var(--ly-off);
+  transition: color 120ms linear;
+}
+.ll[data-fx="none"] .lw:not([data-s="next"]) {
+  color: var(--ly-on);
+}
+
+/* Light running through the letters. */
+.ll:is([data-fx="sweep"], [data-fx="glow"], [data-fx="sparkle"], [data-fx="focus"]) .lw {
+  color: transparent;
+  background-image: linear-gradient(90deg, var(--ly-on) calc(var(--p) * 116% - 16%), var(--ly-off) calc(var(--p) * 116%));
+  background-clip: text;
+  -webkit-background-clip: text;
+  /* Room for descenders and Vietnamese marks. */
+  padding-block: 0.12em;
+  margin-block: -0.12em;
+}
+
+/* Glow around what is being sung, fading out afterwards. */
+.ll[data-fx="glow"] .lw {
+  filter: drop-shadow(0 0 0 transparent);
+  transition: filter 700ms ease-out;
+}
+.ll[data-fx="glow"] .lw[data-s="now"] {
+  filter: drop-shadow(0 0 0.14em color-mix(in srgb, var(--ly-glow) 90%, white)) drop-shadow(0 0 0.5em var(--ly-glow));
+  transition-duration: 90ms;
+}
+.ll[data-fx="glow"] .lw[data-s="past"] {
+  filter: drop-shadow(0 0 0.18em color-mix(in srgb, var(--ly-glow) 45%, transparent));
+}
+.ll[data-fx="glow"][data-whole] {
+  text-shadow: 0 0 0.6em var(--ly-glow);
+}
+
+/* Glitter: a glint over sung words and stars leaving the current one. */
+.ll[data-fx="sparkle"] .lw[data-s="past"] {
+  background-image: linear-gradient(100deg, var(--ly-on) 40%, #fff 48%, color-mix(in srgb, var(--ly-glow) 70%, white) 52%, var(--ly-on) 60%);
+  background-size: 300% 100%;
+  animation: ly-glint 2.6s linear infinite;
+  animation-delay: calc(var(--i) * 90ms);
+}
+.ll[data-fx="sparkle"] .lw::before,
+.ll[data-fx="sparkle"] .lw::after {
+  content: "✦";
+  position: absolute;
+  left: calc(var(--p) * 100%);
+  top: -0.25em;
+  font-size: 0.42em;
+  line-height: 1;
+  color: color-mix(in srgb, var(--ly-glow) 55%, white);
+  opacity: 0;
+  pointer-events: none;
+}
+.ll[data-fx="sparkle"] .lw::after {
+  content: "✧";
+  top: 1.9em;
+}
+.ll[data-fx="sparkle"] .lw[data-s="now"]::before {
+  animation: ly-star 620ms ease-out infinite;
+}
+.ll[data-fx="sparkle"] .lw[data-s="now"]::after {
+  animation: ly-star 760ms ease-out 180ms infinite;
+}
+
+/* Letters ride a wave while the word is sung; sung ones keep floating a little. */
+.ll:is([data-fx="wave"], [data-fx="bounce"], [data-fx="3d"]) .lc {
+  color: color-mix(in srgb, var(--ly-on) calc(var(--c) * 100%), var(--ly-off));
+}
+.ll[data-fx="wave"] .lc {
+  transform: translateY(calc(sin(var(--c) * 180deg) * -0.32em));
+}
+.ll[data-fx="wave"] .lw[data-s="past"] .lc {
+  animation: ly-float 2.2s ease-in-out infinite;
+  animation-delay: calc((var(--i) * 3 + var(--k)) * 70ms);
+}
+
+/* Each word pops up from below with a spring. */
+.ll[data-fx="bounce"] .lw {
+  transform: translateY(0.1em) scale(0.94);
+  transform-origin: 50% 90%;
+  transition: transform 420ms cubic-bezier(0.34, 1.8, 0.5, 1);
+}
+.ll[data-fx="bounce"] .lw[data-s="now"] {
+  transform: translateY(-0.12em) scale(1.12);
+}
+.ll[data-fx="bounce"] .lw[data-s="past"] {
+  transform: none;
+}
+
+/* Letters turn over in depth and stand out from the page. */
+.ll[data-fx="3d"] {
+  perspective: 14em;
+}
+.ll[data-fx="3d"] .lw {
+  transform-style: preserve-3d;
+}
+.ll[data-fx="3d"] .lc {
+  transform-origin: 50% 60% -0.2em;
+  transform: rotateX(calc((1 - var(--c)) * 62deg)) translateZ(calc(sin(var(--c) * 180deg) * 1.3em));
+  text-shadow:
+    0 0.02em 0 color-mix(in srgb, var(--ly-glow) 80%, black),
+    0 0.045em 0 color-mix(in srgb, var(--ly-glow) 60%, black),
+    0 0.07em 0 color-mix(in srgb, var(--ly-glow) 42%, black),
+    0 0.14em 0.2em rgb(0 0 0 / 0.45);
+}
+
+/* Out of focus until sung. */
+.ll[data-fx="focus"] .lw {
+  filter: blur(0.09em);
+  opacity: 0.75;
+  transition: filter 260ms ease-out, opacity 260ms ease-out, transform 260ms ease-out;
+}
+.ll[data-fx="focus"] .lw:not([data-s="next"]) {
+  filter: none;
+  opacity: 1;
+}
+.ll[data-fx="focus"] .lw[data-s="now"] {
+  transform: scale(1.07);
+}
+
+@keyframes ly-glint {
+  from { background-position: 100% 0; }
+  to { background-position: -50% 0; }
+}
+@keyframes ly-star {
+  0% { opacity: 0; transform: translate(-50%, 0.4em) scale(0.3) rotate(0); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -1em) scale(1.25) rotate(80deg); }
+}
+@keyframes ly-float {
+  50% { transform: translateY(-0.07em); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lw, .lc { transform: none !important; filter: none !important; }
+}
+
+/* Samples in Settings: --p runs by itself. */
+@property --p {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.fx-card .fx-demo { --p: 1; }
+.fx-card .ll:is([data-fx="bounce"], [data-fx="focus"]) .lw { transform: none; }
+.fx-card:is(:hover, :focus-visible, [aria-checked="true"]) .fx-demo {
+  animation: fx-demo 2.8s linear infinite both;
+}
+@keyframes fx-demo {
+  0% { --p: 0; }
+  22%, 100% { --p: 1; }
+}

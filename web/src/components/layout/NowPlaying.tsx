@@ -15,15 +15,16 @@ import { NowPlayingMenuButton } from "../NowPlayingMenu";
 import { COVER_VT, withCoverTransition } from "@/lib/viewTransition";
 import { useViewEntry, useViewTrack } from "@/player/view";
 import { useLite } from "@/lib/lite";
+import { Artwork, useThemeRoot } from "@/studio/PlayerStudio";
 
 /** Dark scope with the cover blurred behind a scrim and the accent taken from the cover. */
-export function NowPlayingSurface({ children, className = "", style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+export function NowPlayingSurface({ children, className = "", style, attrs }: { children: ReactNode; className?: string; style?: CSSProperties; attrs?: Record<string, string | undefined> }) {
   const track = useViewTrack();
   const accent = usePlayback((s) => s.accent);
   const settings = useSettings().data;
   // A fixed accent chosen in Settings wins; "song" follows the cover.
   const followCover = (settings?.accent ?? "song") === "song" || settings?.accent === "indigo";
-  const vars = accent && followCover ? ({ "--np-accent": accent, "--np-accent-soft": `color-mix(in srgb, ${accent} 16%, transparent)` } as CSSProperties) : {};
+  const vars = accent && followCover ? ({ "--cover-accent": accent } as CSSProperties) : {};
   const positioned = className.split(/\s+/).some((c) => c === "fixed" || c === "absolute");
   const root = useRef<HTMLDivElement>(null);
   const lite = useLite((l) => l.active);
@@ -31,7 +32,7 @@ export function NowPlayingSurface({ children, className = "", style }: { childre
   const fx = (settings?.visualizer ?? true) && !lite;
   usePulse(root, fx);
   return (
-    <div ref={root} data-now-playing className={`isolate overflow-hidden bg-[#0E0F12] text-fg ${positioned ? "" : "relative"} ${className}`} style={{ ...vars, ...style }}>
+    <div ref={root} data-now-playing data-cover-accent={accent && followCover ? "" : undefined} {...attrs} className={`isolate overflow-hidden bg-[#0E0F12] text-fg ${positioned ? "" : "relative"} ${className}`} style={{ ...vars, ...style }}>
       {track?.hasCover && !lite && (
         <img
           key={track.id}
@@ -100,6 +101,7 @@ export function MobileNowPlaying() {
   const [dx, setDx] = useState(0);
   const start = useRef<{ x: number; y: number; axis: "x" | "y" | null } | null>(null);
   const [closing, setClosing] = useState(false);
+  const theme = useThemeRoot();
 
   useEffect(() => {
     if (!open) return;
@@ -158,12 +160,15 @@ export function MobileNowPlaying() {
 
   return (
     <NowPlayingSurface
-      className="np-sheet fixed inset-0 z-[50] flex flex-col pt-safe pb-safe animate-[sheet-up_250ms_var(--ease-out)]"
+      attrs={theme.attrs}
+      className="rp rp-mobile np-sheet fixed inset-0 z-[50] flex flex-col pt-safe pb-safe animate-[sheet-up_250ms_var(--ease-out)]"
       style={{
+        ...theme.style,
         transform: closing ? "translateY(100%)" : `translateY(${dy}px)`,
         transition: start.current == null ? "transform 200ms var(--ease-out)" : "none",
       }}
     >
+      <div className="rp-backdrop" data-beat aria-hidden />
       <div role="dialog" aria-modal aria-label={t("player.np.title")} className="flex min-h-0 flex-1 flex-col">
         {/* Equal side columns keep the title centred on the screen. */}
         <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-2 pt-2" {...gesture(true)}>
@@ -240,14 +245,15 @@ function CoverStage({ onLyrics }: { onLyrics: () => void }) {
       {size > 0 && (
         <div
           data-beat
-          className="shrink-0 rounded-card will-change-transform"
+          className="flex shrink-0 items-center justify-center will-change-transform"
           style={{
+            width: size,
+            height: size,
             viewTransitionName: COVER_VT,
             transform: "scale(calc(1 + var(--beat, 0) * 0.025))",
-            boxShadow: "0 0 calc(var(--beat, 0) * 56px + var(--energy, 0) * 28px) color-mix(in srgb, var(--np-accent) 45%, transparent)",
           }}
         >
-          <Cover trackId={current.track.id} hasCover={current.track.hasCover} size={size} rounded="rounded-card" className="aspect-square shrink-0 shadow-sheet" eager />
+          <Artwork />
         </div>
       )}
       {roomForLine && (
@@ -325,42 +331,6 @@ export function RightPanel() {
           ))}
         {panel === "queue" && <QueueView />}
         {panel === "lyrics" && <LyricsView />}
-      </div>
-    </NowPlayingSurface>
-  );
-}
-
-/** Desktop full-screen lyrics (L). */
-export function LyricsFullscreen() {
-  const open = usePlayer((s) => s.lyricsFull);
-  const set = usePlayer((s) => s.setLyricsFull);
-  const current = useViewEntry();
-  useEffect(() => {
-    if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === "Escape" && set(false);
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [open, set]);
-  if (!open || !current) return null;
-  return (
-    <NowPlayingSurface className="fixed inset-0 z-[50] flex flex-col animate-[fade-in_200ms_ease-out]">
-      <div className="flex shrink-0 items-center gap-4 px-6 pt-6">
-        <Cover trackId={current.track.id} hasCover={current.track.hasCover} size={64} rounded="rounded-control" />
-        <TrackTitle big />
-        <IconButton
-          icon="close"
-          label={t("player.np.closeLyrics")}
-          shortcut="Esc"
-          onClick={() => set(false)}
-          className="!text-fg opacity-0 transition-opacity duration-200 hover:opacity-100 focus-visible:opacity-100"
-        />
-      </div>
-      <div className="mx-auto min-h-0 w-full max-w-4xl flex-1">
-        <LyricsView size="lg" />
-      </div>
-      <div className="mx-auto w-full max-w-3xl shrink-0 px-6 pb-8">
-        <SeekBar np />
-        <Transport np />
       </div>
     </NowPlayingSurface>
   );

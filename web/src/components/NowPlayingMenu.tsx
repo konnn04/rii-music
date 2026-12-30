@@ -11,6 +11,7 @@ import { useTrackActions, type Action } from "./dialogs";
 import { useSleepState } from "./SleepButton";
 import { SoundDialog } from "./SoundDialog";
 import { openKaraoke, useKaraoke } from "@/karaoke/store";
+import { openStudioPanel } from "@/studio/state";
 
 /** Single ⋯ button for the mobile Now Playing header: track actions, karaoke, sound settings and sleep timer. */
 export function NowPlayingMenuButton({ track }: { track: Track }) {
@@ -107,6 +108,18 @@ function NowPlayingSheet({
         >
           <Icon name="mic" className={karaokeOn ? "text-accent" : "text-fg-muted"} />
           {t("karaoke.title")}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            openStudioPanel();
+          }}
+          className="focus-ring state-layer flex h-14 items-center gap-4 rounded-control px-4 text-left text-body"
+        >
+          <Icon name="palette" className="text-fg-muted" />
+          {t("studio.title")}
         </button>
 
         <button

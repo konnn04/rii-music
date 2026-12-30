@@ -218,6 +218,12 @@ html[data-accent] [data-now-playing] {
   --vg-focus: hsl(var(--ah) var(--as) 80%);
 }
 
+/* The song's own colour, from its cover. A rule rather than an inline style, so player themes can change it. */
+html [data-now-playing][data-cover-accent] {
+  --np-accent: var(--cover-accent);
+  --np-accent-soft: color-mix(in srgb, var(--cover-accent) 16%, transparent);
+}
+
 /* Cover shared-element transition (lib/viewTransition.ts): the cover morphs
    between the mini player and Now Playing; the rest cross-fades. */
 ::view-transition-group(np-cover) {

@@ -1,0 +1,72 @@
+/* Neon: an eighties night drive. The road moves with the beat, the ring around
+   the cover is the spectrum. */
+.rp {
+  background: #0c0120;
+  --np-accent: #ff4fb0;
+  --np-on-accent: #1b0033;
+  --np-fg-muted: #c9b2f5;
+  --lyric-on: #fff3fd;
+  --lyric-glow: #ff3fa8;
+}
+.rp-backdrop {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -6;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgb(14 2 40 / 0.86) 0 40%, rgb(74 10 102 / 0.82) 62%, #ff3fa8 62.2%, #16002e 62.6%);
+}
+/* Sun */
+.rp-backdrop::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 37.6%;
+  width: min(46vh, 60vw);
+  aspect-ratio: 2 / 1;
+  translate: -50% 0;
+  border-radius: 999px 999px 0 0;
+  background: linear-gradient(180deg, #ffd95e, #ff5f8f 60%, #c12bd6);
+  mask: linear-gradient(#000 0 46%, transparent 46% 49%, #000 49% 61%, transparent 61% 66%, #000 66% 76%, transparent 76% 83%, #000 83% 90%, transparent 90%);
+  opacity: calc(0.22 + var(--energy, 0) * 0.25);
+  scale: calc(1 + var(--beat, 0) * 0.05);
+  transform-origin: 50% 100%;
+}
+/* Road */
+.rp-backdrop::after {
+  content: "";
+  position: absolute;
+  left: -60%;
+  right: -60%;
+  top: 62.4%;
+  height: 90%;
+  background:
+    repeating-linear-gradient(90deg, rgb(90 220 255 / 0.75) 0 2px, transparent 2px 90px),
+    repeating-linear-gradient(180deg, rgb(90 220 255 / 0.75) 0 2px, transparent 2px 70px);
+  transform-origin: 50% 0;
+  transform: perspective(340px) rotateX(64deg);
+  animation: road 1.6s linear infinite;
+  mask: linear-gradient(#000, transparent 85%);
+  opacity: calc(0.35 + var(--beat, 0) * 0.5);
+}
+.rp:not([data-playing]) .rp-backdrop::after { animation-play-state: paused; }
+.rp-wave {
+  --wave-style: ring;
+  --wave-color: #62e6ff;
+  display: block;
+}
+.rp-disc {
+  inset: 13%;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #ff4fb0, 0 0 26px #ff4fb0, 0 0 calc(40px + var(--beat, 0) * 90px) rgb(98 230 255 / 0.7);
+}
+.rp-title {
+  text-transform: uppercase;
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  padding-inline: 0.5em;
+  text-shadow: 0 0 10px #ff4fb0, 0 0 34px #ff4fb0;
+}
+.rp-line[data-state="now"] { text-shadow: 0 0 22px rgb(255 79 176 / 0.55); }
+@keyframes road { to { background-position: 0 0, 0 70px; } }

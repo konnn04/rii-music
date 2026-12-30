@@ -12,7 +12,7 @@ import {
   type OutputFormat,
   type VideoCodec,
 } from "mediabunny";
-import type { Line } from "@/components/layout/LyricsView";
+import type { Line } from "@/lyrics/words";
 import { t } from "@/i18n";
 import type { Track } from "@/lib/api";
 import {

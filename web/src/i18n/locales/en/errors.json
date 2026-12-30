@@ -137,5 +137,17 @@
     "Đều đặn, ít thay đổi đột ngột": "Steady, few sudden changes",
     "Yêu thích": "Liked songs",
     "Hàng đợi": "Queue"
-  }
+  },
+  "Chưa có lời cho bài này": "No lyrics for this song yet",
+  "Lời bài này không có mốc thời gian": "These lyrics have no timing",
+  "Không phân tích được giọng hát của bài này": "Couldn't analyse the vocals of this song",
+  "Không dịch được lời. Thử lại sau hoặc đổi dịch vụ dịch trong Cài đặt": "Couldn't translate the lyrics. Try again later or switch the service in Settings",
+  "Địa chỉ dịch vụ dịch nằm trong mạng nội bộ: chỉ quản trị viên dùng được": "The translation service is on the internal network: only admins can use it",
+  "Hết lượt dịch miễn phí hôm nay (MyMemory). Mai thử lại hoặc chọn dịch bằng AI trong Cài đặt": "Today's free translations (MyMemory) are used up. Try tomorrow or choose AI in Settings",
+  "Chưa nhập địa chỉ LibreTranslate trong Cài đặt": "Enter the LibreTranslate address in Settings first",
+  "Dịch vụ dịch từ chối khoá API. Kiểm tra lại trong Cài đặt": "The translation service rejected the API key. Check it in Settings",
+  "Chưa cấu hình AI dịch lời: nhập địa chỉ API và tên model trong Cài đặt": "AI translation isn't set up: enter the API address and model name in Settings",
+  "Dịch vụ AI báo hết lượt. Đợi một lúc rồi thử lại": "The AI service says its limit is reached. Wait a while and try again",
+  "Không tìm thấy model hoặc địa chỉ API của AI. Kiểm tra lại trong Cài đặt": "The AI model or API address wasn't found. Check it in Settings",
+  "AI trả lời không đúng số dòng. Thử lại hoặc đổi model khác": "The AI answered with the wrong number of lines. Try again or another model"
 }

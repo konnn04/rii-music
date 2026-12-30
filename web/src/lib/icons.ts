@@ -71,6 +71,13 @@ export const icons = {
   "mail": { d: "M4 6h16v12H4zM4 7l8 6 8-6", label: "Email" },
   "lock": { d: "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3", label: "Khoá" },
   "logout": { d: "M14 5h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h9", label: "Đăng xuất" },
+  "minimize": { d: "M6 12h12", label: "Thu nhỏ" },
+  "maximize": { d: "M7 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z", label: "Phóng to" },
+  "restore": { d: "M6 9.5h7.5a1 1 0 0 1 1 1V18H7a1 1 0 0 1-1-1zM9.5 9.5V7a1 1 0 0 1 1-1H17a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-2.5", label: "Khôi phục" },
+  "palette": { d: "M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.9 2-1.8 0-1.2-1-1.5-1-2.6 0-.9.7-1.6 1.7-1.6h2.1a3.7 3.7 0 0 0 3.7-3.8c0-4-3.800-7.200-8.500-7.200zM7.500 12h.01M9.500 8h.01M14.500 8h.01", label: "Giao diện" },
+  "translate": { d: "M4 6h9M8.500 4v2M11 6c-.7 3.500-3 6.200-6.500 8M6 9c1 2 3 3.800 5.500 4.800M12.500 20l4-9.500 4 9.500M13.900 17h5.200", label: "Dịch" },
+  "expand": { d: "M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4", label: "Mở rộng" },
+  "sparkles": { d: "M11 4l1.700 5.300L18 11l-5.300 1.700L11 18l-1.700-5.300L4 11l5.300-1.700zM18.500 15.500v4M16.500 17.500h4", label: "Hiệu ứng" },
   "loader": { d: "M12 4a8 8 0 1 0 8 8", label: "Đang tải" },
 } as const satisfies Record<string, IconDef>;
 export type IconName = keyof typeof icons;

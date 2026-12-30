@@ -177,6 +177,26 @@ class Engine {
     return { bass: b / (hi - lo) / 255, rms: Math.sqrt(sq / this.wave.length) };
   }
 
+  /**
+   * The spectrum for wave drawings: `out` gets one value (0–1) per band, low to
+   * high notes. False in simple mode.
+   */
+  spectrum(out: Float32Array): boolean {
+    const a = this.analyser;
+    if (!a || !this.freq || !this.ctx) return false;
+    a.getByteFrequencyData(this.freq);
+    const binHz = this.ctx.sampleRate / a.fftSize;
+    const lo = 45, hi = 13_000;
+    for (let i = 0; i < out.length; i++) {
+      const from = Math.floor((lo * Math.pow(hi / lo, i / out.length)) / binHz);
+      const to = Math.max(from + 1, Math.floor((lo * Math.pow(hi / lo, (i + 1) / out.length)) / binHz));
+      let m = 0;
+      for (let k = from; k < to && k < this.freq.length; k++) m = Math.max(m, this.freq[k]);
+      out[i] = m / 255;
+    }
+    return true;
+  }
+
   get simpleMode() {
     return this.simple;
   }

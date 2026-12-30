@@ -202,7 +202,9 @@
 @utility focus-ring {
   &:focus-visible { outline: 2px solid var(--vg-focus); outline-offset: 2px; }
 }
-@utility pt-safe { padding-top: env(safe-area-inset-top); }
+@utility pt-safe { padding-top: calc(env(safe-area-inset-top) + var(--titlebar-h, 0px)); }
+/* Room for the desktop app's own title bar (0 elsewhere). */
+@utility pt-titlebar { padding-top: var(--titlebar-h, 0px); }
 @utility pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 
 @layer base {

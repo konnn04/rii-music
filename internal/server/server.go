@@ -43,6 +43,7 @@ type Server struct {
 	rooms    roomHub
 	streams  streamCache
 	move     musicMove
+	words    wordJobs
 	autodl   *autoDL
 	logs     *LogBuffer
 }
@@ -103,6 +104,9 @@ func (s *Server) Handler() http.Handler {
 	api("PUT /api/tracks/{id}/lyrics", s.handlePutLyrics)
 	api("POST /api/tracks/{id}/lyrics/search", s.handleSearchLyrics)
 	api("GET /api/tracks/{id}/lyrics/candidates", s.handleLyricsCandidates)
+	api("GET /api/tracks/{id}/lyrics/words", s.handleLyricsWords)
+	api("GET /api/tracks/{id}/lyrics/romaji", s.handleLyricsRomaji)
+	api("POST /api/tracks/{id}/lyrics/translate", s.handleLyricsTranslate)
 	api("GET /api/artists", s.handleListArtists)
 	api("GET /api/artist", s.handleGetArtist)
 	api("GET /api/albums", s.handleListAlbums)
@@ -200,6 +204,7 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/reset", s.handleReset)
 	api("GET /api/settings", s.handleGetSettings)
 	api("PUT /api/settings", s.handlePutSettings)
+	api("PUT /api/settings/translate-key", s.handlePutTranslateKey)
 	api("GET /api/karaoke/model", s.handleKaraokeModel)
 	api("POST /api/spotify/import", s.handleSpotifyImport)
 	api("GET /api/spotify/resolve", s.handleSpotifyResolve)

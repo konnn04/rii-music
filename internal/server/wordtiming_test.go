@@ -80,7 +80,7 @@ func TestVoiceWordTiming(t *testing.T) {
 	var err, even float64
 	for i := range starts {
 		l, w := i/6, i%6
-		s := float64(got[l].Words[w].S) / 1000
+		s := float64(got[l].Words[w].S)/1000 + wordLead
 		err += math.Abs(s - starts[i])
 		end := lines[l+1].T
 		even += math.Abs(lines[l].T + (end-lines[l].T)*float64(w)/6 - starts[i])

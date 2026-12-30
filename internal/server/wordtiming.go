@@ -62,7 +62,8 @@ type sungLine struct {
 }
 
 type wordTiming struct {
-	Method string     `json:"method"` // voice | lrc
+	Method string     `json:"method"`   // voice | lrc
+	Offset int64      `json:"offsetMs"` // the user's correction the times were made with
 	Lines  []sungLine `json:"lines"`
 }
 
@@ -618,6 +619,10 @@ func alignLine(v voiceCurves, toks []token, start, end float64) []int {
 	return out
 }
 
+// Words light up slightly early: an onset is measured where the vowel opens,
+// after the consonant people hear as the start.
+const wordLead = 0.05
+
 // timeWords places every line's words. offset is added to the audio's time to
 // get lyrics time (the listener's correction).
 func timeWords(v voiceCurves, lines []lrcLine, offset float64) []sungLine {
@@ -645,7 +650,7 @@ func timeWords(v voiceCurves, lines []lrcLine, offset float64) []sungLine {
 			continue
 		}
 		at := alignLine(v, toks, start, end)
-		ms := func(f int) int64 { return int64(math.Round((float64(f)/wFPS + offset) * 1000)) }
+		ms := func(f int) int64 { return int64(math.Round((float64(f)/wFPS + offset - wordLead) * 1000)) }
 		for k, t := range toks {
 			out[i].Words = append(out[i].Words, sungWord{W: t.text, S: ms(at[k]), E: ms(at[k+1])})
 		}
@@ -704,7 +709,7 @@ func (s *Server) handleLyricsWords(w http.ResponseWriter, r *http.Request) {
 			httpError(w, http.StatusBadGateway, "Không phân tích được giọng hát của bài này")
 			return
 		}
-		res = wordTiming{Method: "voice", Lines: timeWords(v, lines, float64(l.OffsetMs)/1000)}
+		res = wordTiming{Method: "voice", Offset: l.OffsetMs, Lines: timeWords(v, lines, float64(l.OffsetMs)/1000)}
 	}
 	b, _ := json.Marshal(res)
 	s.db.Exec(`DELETE FROM lyrics_words WHERE track_id = ? AND created_at < ?`, t.ID, nowMs()-90*24*3600*1000)

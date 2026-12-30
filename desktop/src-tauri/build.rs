@@ -18,6 +18,10 @@ const COMMANDS: &[&str] = &[
     "install_update",
     "device_name",
     "set_language",
+    "get_taskbar_player",
+    "set_taskbar_player",
+    "frame_state",
+    "frame_cmd",
 ];
 
 fn main() {

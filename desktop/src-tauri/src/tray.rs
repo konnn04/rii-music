@@ -210,6 +210,8 @@ pub fn handle_switch_mode(app: &AppHandle) {
     if let Some(mini) = app.get_webview_window("mini") {
         let _ = mini.close();
     }
+    #[cfg(windows)]
+    crate::taskbar::close(app);
     // Show the setup screen at once; stop the sidecar off the UI thread (a
     // clean local shutdown takes a few seconds and would freeze the window).
     sidecar::navigate_to_setup(app);

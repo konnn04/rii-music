@@ -384,6 +384,8 @@ async fn start_internal_impl(app: AppHandle, cfg: DesktopConfig, is_restart: boo
     if let (Some(window), Ok(url)) = (app.get_webview_window("main"), Url::parse(&target_url)) {
         let _ = window.navigate(url);
     }
+    #[cfg(windows)]
+    crate::taskbar::sync(&app);
 }
 
 /// The bundled setup page (ui/index.html): the URL captured at start when it

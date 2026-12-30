@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-taskbar-player"
+description = "Enables the set_taskbar_player command without any pre-configured scope."
+commands.allow = ["set_taskbar_player"]
+
+[[permission]]
+identifier = "deny-set-taskbar-player"
+description = "Denies the set_taskbar_player command without any pre-configured scope."
+commands.deny = ["set_taskbar_player"]

@@ -94,6 +94,7 @@ func (s *Server) resetUser(uid, scope string) error {
 	err := s.tx(func(exec func(string, ...any) error) error {
 		qs := []string{
 			`DELETE FROM listen_events WHERE user_id = ?`,
+			`DELETE FROM listen_progress WHERE user_id = ?`,
 			`DELETE FROM feedback WHERE user_id = ?`,
 			`UPDATE user_tracks SET play_count = 0, last_played_at = NULL WHERE user_id = ?`,
 		}

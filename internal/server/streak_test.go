@@ -79,3 +79,44 @@ func contains(s, sub string) bool {
 	}
 	return false
 }
+
+// Minutes count while a song is still playing, and only once.
+func TestListenProgress(t *testing.T) {
+	s, ts := newTestServer(t)
+	c, uid := loginAdmin(t, ts.URL)
+	seedTrack(t, s, uid, hexID(1), "Bài", "Ca Sĩ", "vi")
+	at := time.Now().UnixMilli()
+	send := func(path string, minutes int) {
+		t.Helper()
+		body := map[string]any{"trackId": hexID(1), "playedMs": minutes * 60_000, "startedAt": at}
+		if path == "listen" {
+			body["action"] = "finish"
+		}
+		if code, _ := c.do("POST", "/api/events/"+path, body); code != 204 {
+			t.Fatalf("%s: %d", path, code)
+		}
+	}
+	want := func(when string, minutes int) {
+		t.Helper()
+		st, err := s.streakFor(uid, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		stats, err := s.statsFor(uid, 1, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if st.TodayMinutes != minutes || int(stats["totalMinutes"].(float64)) != minutes {
+			t.Errorf("%s: streak %d, stats %v; want %d", when, st.TodayMinutes, stats["totalMinutes"], minutes)
+		}
+	}
+	send("progress", 2)
+	want("playing", 2)
+	send("progress", 5)
+	send("progress", 4) // late
+	want("still playing", 5)
+	send("listen", 6)
+	want("finished", 6)
+	send("progress", 6) // overtaken by the listen
+	want("after a late report", 6)
+}

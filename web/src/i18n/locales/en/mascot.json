@@ -37,6 +37,7 @@
       "other": "{n} days streak"
     },
     "atRisk": "Listen {left} more min to keep your streak!",
+    "today": "{n}/{goal} min today",
     "start": "Start a listening streak today!",
     "ask": "My listening streak?",
     "loading": "Let me check my notebook…",

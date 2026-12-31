@@ -70,6 +70,7 @@ var appRouteScopes = map[string]string{
 	"PUT /api/follows":                           "library:write",
 	"DELETE /api/follows":                        "library:write",
 	"POST /api/events/listen":                    "library:write",
+	"POST /api/events/progress":                  "library:write",
 	"GET /api/downloads":                         "download",
 	"POST /api/downloads":                        "download",
 	"DELETE /api/downloads":                      "download",

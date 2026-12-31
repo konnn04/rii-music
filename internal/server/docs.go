@@ -89,6 +89,7 @@ var apiDocs = []apiDoc{
 
 	// listening & recommendations
 	{"POST", "/api/events/listen", "Nghe & gợi ý", "Ghi một lượt nghe", "", nil, `{"trackId":"…","playedMs":180000,"action":"finish"}`, ``},
+	{"POST", "/api/events/progress", "Nghe & gợi ý", "Số mili giây đã nghe của bài đang phát (gửi lại nhiều lần; startedAt giữ nguyên và dùng lại khi ghi lượt nghe)", "", nil, `{"trackId":"…","playedMs":45000,"startedAt":1767150000000}`, ``},
 	{"GET", "/api/history", "Nghe & gợi ý", "Nghe gần đây", "", []string{"limit"}, ``, ``},
 	{"GET", "/api/stats", "Nghe & gợi ý", "Thống kê nghe", "", []string{"days", "tz: phút lệch UTC (getTimezoneOffset)"}, ``, ``},
 	{"GET", "/api/home", "Nghe & gợi ý", "Trang chủ: tiếp tục nghe, mix, gợi ý", "", nil, ``, ``},

@@ -140,6 +140,7 @@ func (s *Server) Handler() http.Handler {
 	api("GET /api/events", s.handleSSE)
 
 	api("POST /api/events/listen", s.handleListen)
+	api("POST /api/events/progress", s.handleListenProgress)
 	api("GET /api/history", s.handleHistory)
 	api("GET /api/stats", s.handleStats)
 	api("GET /api/home", s.handleHome)

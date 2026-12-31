@@ -46,7 +46,7 @@ type Slot = {
   ramp?: { from: number; to: number; start: number; dur: number };
 };
 
-type Listen = { trackId: string; startedAt: number; played: number; lastT: number; source: string };
+type Listen = { trackId: string; startedAt: number; played: number; sent: number; lastT: number; source: string };
 
 class Engine {
   private slots: [Slot, Slot];
@@ -138,7 +138,10 @@ class Engine {
         this.applyKaraoke();
       }
     });
-    window.addEventListener("pagehide", () => this.savePosition(true));
+    window.addEventListener("pagehide", () => {
+      this.savePosition(true);
+      this.sendProgress();
+    });
   }
 
   /** Re-read track gains (a background loudness measurement just finished). */
@@ -519,6 +522,7 @@ class Engine {
     el.addEventListener("pause", () => {
       if (!isActive()) return;
       if (!this.crossfading) usePlayback.setState({ isPlaying: false });
+      this.sendProgress();
       this.emitMedia("pause", el);
     });
     el.addEventListener("seeking", () => {
@@ -546,6 +550,7 @@ class Engine {
       const d = t - l.lastT;
       if (d > 0 && d < 2) l.played += d;
       l.lastT = t;
+      if (l.played - l.sent >= 15) this.sendProgress();
     }
     if (performance.now() - this.lastPosSave > 5000) this.savePosition();
 
@@ -786,18 +791,28 @@ class Engine {
 
   private beginListen(entry: QueueEntry) {
     const src = usePlayer.getState().source;
-    this.listen = { trackId: entry.track.id, startedAt: Date.now(), played: 0, lastT: 0, source: src ? `${src.type}:${src.id ?? ""}` : "" };
+    this.listen = { trackId: entry.track.id, startedAt: Date.now(), played: 0, sent: 0, lastT: 0, source: src ? `${src.type}:${src.id ?? ""}` : "" };
+  }
+
+  /** Minutes count while the song plays, not only once it ends. */
+  private sendProgress() {
+    const l = this.listen;
+    if (!l || l.played - l.sent < 1) return;
+    l.sent = l.played;
+    this.sendListen("progress", { trackId: l.trackId, playedMs: Math.round(l.played * 1000), startedAt: l.startedAt });
+  }
+
+  private sendListen(kind: "progress" | "listen", json: object) {
+    api(`/api/events/${kind}`, { method: "POST", keepalive: true, json })
+      .then(() => window.dispatchEvent(new Event("rii:listened"))) // the streak on the home page
+      .catch(() => {});
   }
 
   private logListen(action: "finish" | "skip" | "repeat") {
     const l = this.listen;
     this.listen = null;
     if (!l || l.played < 1) return;
-    api("/api/events/listen", {
-      method: "POST",
-      keepalive: true,
-      json: { trackId: l.trackId, playedMs: Math.round(l.played * 1000), action, source: l.source, startedAt: l.startedAt, hour: new Date(l.startedAt).getHours() },
-    }).catch(() => {});
+    this.sendListen("listen", { trackId: l.trackId, playedMs: Math.round(l.played * 1000), action, source: l.source, startedAt: l.startedAt, hour: new Date(l.startedAt).getHours() });
   }
 
   // ── public controls ──────────────────────────────────────────────────

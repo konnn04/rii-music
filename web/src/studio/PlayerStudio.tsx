@@ -19,6 +19,7 @@ import { IconButton } from "@/components/ui/Button";
 import { Cover } from "@/components/ui/Cover";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { openStudioPanel, useStudio } from "./state";
+import { SongVideo, useTrackVideo, useVideoFull } from "./Video";
 import { Wave } from "./Wave";
 import "./studio.css";
 
@@ -59,6 +60,18 @@ export function Artwork() {
   );
 }
 
+/** The artwork, or the song's video once it can play (BETA). */
+export function Visual({ full = false }: { full?: boolean }) {
+  const v = useTrackVideo();
+  const [ready, setReady] = useState(false);
+  return (
+    <div className="rp-visual" data-video={v && ready ? "" : undefined}>
+      <Artwork />
+      {v && <SongVideo key={v.id} id={v.id} video={v.video} full={full} onReady={setReady} />}
+    </div>
+  );
+}
+
 /** Full player (L): artwork, song and lyrics, in the user's theme. */
 export function PlayerStudio() {
   const open = usePlayer((s) => s.lyricsFull);
@@ -73,6 +86,8 @@ function Studio() {
   const panel = useStudio((s) => s.panel);
   const lite = useLite((l) => l.active);
   const { style, attrs } = useThemeRoot();
+  const hasVideo = !!useTrackVideo();
+  const videoFull = useVideoFull((s) => s.on) && hasVideo;
   // While a song plays and nobody touches anything, only the song stays on screen.
   const hidden = useIdle(3000) && playing && !panel;
   const fade = `transition-opacity duration-500 ${hidden ? "pointer-events-none opacity-0" : ""}`;
@@ -91,11 +106,11 @@ function Studio() {
     <NowPlayingSurface
       className={`rp fixed inset-0 z-[50] flex flex-col pt-safe transition-[padding] duration-slow animate-[fade-in_200ms_ease-out] ${panel ? "lg:pr-[400px]" : ""} ${hidden ? "cursor-none" : ""}`}
       style={style}
-      attrs={attrs}
+      attrs={videoFull ? { ...attrs, "data-video-full": "", "data-lyrics": "side" } : attrs}
     >
       <div className="rp-backdrop" data-beat aria-hidden />
       {!lite && <Wave place="floor" />}
-      <header className={`rp-top flex shrink-0 items-center gap-3 px-5 pt-4 ${p.lyrics === "full" ? "" : fade}`}>
+      <header className={`rp-top flex shrink-0 items-center gap-3 px-5 pt-4 ${p.lyrics === "full" && !videoFull ? "" : fade}`}>
         <div className="rp-mini flex min-w-0 flex-1 items-center gap-3">
           {track && (
             <>
@@ -109,6 +124,7 @@ function Studio() {
         </div>
         <div className={`rp-tools flex shrink-0 items-center rounded-full bg-white/10 p-1 ${fade}`}>
           <LyricsMenu />
+          {hasVideo && <TopButton icon="video" label={t(videoFull ? "studio.video.small" : "studio.video.full")} active={videoFull} onClick={() => useVideoFull.setState({ on: !videoFull })} />}
           <TopButton icon="palette" label={t("studio.open")} active={panel} onClick={() => (panel ? useStudio.setState({ panel: false, draft: null }) : openStudioPanel())} />
           <TopButton icon="mic" label={t("karaoke.open")} shortcut="K" onClick={() => openKaraoke(true)} />
           {isDesktop() && <TopButton icon="devices" label={t("studio.mini")} onClick={() => void toggleMiniPlayer()} />}
@@ -118,7 +134,7 @@ function Studio() {
 
       <main className="rp-body">
         <section className="rp-stage">
-          <Artwork />
+          <Visual full={videoFull} />
           <div className="rp-info">
             <h2 className="rp-title" title={track?.title}>
               {track?.title ?? t("player.lyrics.nothingPlaying")}
@@ -140,7 +156,9 @@ function Studio() {
             <SoundButton />
           </div>
           <Transport np />
-          <VolumeControl />
+          <div className="flex w-44 justify-end">
+            <VolumeControl />
+          </div>
         </div>
       </footer>
     </NowPlayingSurface>

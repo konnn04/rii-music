@@ -4,7 +4,7 @@ import { LyricsSettings } from "@/lyrics/LyricsSettings";
 import { usePlayerPrefs, useSetPrefs } from "@/lyrics/words";
 import { t } from "@/i18n";
 import { IconButton } from "@/components/ui/Button";
-import { Row, Segmented } from "@/components/ui/form";
+import { Row, Segmented, Toggle } from "@/components/ui/form";
 import { closeStudioPanel, useStudio } from "./state";
 import { ThemePicker } from "./ThemePicker";
 
@@ -63,6 +63,7 @@ function Panel() {
             />
           </Row>
         </div>
+        <Toggle label={t("studio.video.title")} badge="BETA" hint={t("studio.video.hint")} on={p.video} set={(video) => set({ video })} />
         <LyricsSettings compact />
       </div>
     </aside>

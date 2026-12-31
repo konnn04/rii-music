@@ -1,4 +1,7 @@
 {
+  "Khoảng dữ liệu không hợp lệ": "Invalid range",
+  "Không lấy được video từ YouTube": "Couldn't get the video from YouTube",
+  "Bài này không có video": "This song has no video",
   "Bài này người khác cũng có trong thư viện, nhờ admin sửa tên": "Other people have this song too; ask an admin to rename it",
   "Bật Tự động tải nhạc trước": "Turn on Auto-download first",
   "Chưa cấu hình SMTP trong .env": "SMTP is not set up in .env",

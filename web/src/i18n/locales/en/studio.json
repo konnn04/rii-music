@@ -1,4 +1,10 @@
 {
+  "video": {
+    "title": "Watch the video too",
+    "hint": "The full player shows the song's music video when there is one. The sound is still the downloaded file; the video is only streamed, never saved, so it uses more data.",
+    "full": "Full-screen video",
+    "small": "Smaller video"
+  },
   "title": "Look & lyrics",
   "open": "Look and lyric effects",
   "close": "Close player",

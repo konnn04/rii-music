@@ -13,6 +13,7 @@ The built-in themes in [`web/src/studio/themes`](../web/src/studio/themes) use o
 | `.rp` | The whole player. `[data-playing]` while playing, `[data-lyrics="side"]` or `"full"`; `.rp-mobile` on phones |
 | `.rp-backdrop` | A layer behind everything, hidden by default |
 | `.rp-art`, `.rp-disc`, `.rp-cover` | The artwork frame, the shape in it, the cover image |
+| `.rp-visual`, `.rp-video`, `.rp-caption` | Around the artwork (`[data-video]` once the video shows), the song's video, and the lyric line over a full-screen video. The player has `[data-video-full]` then |
 | `.rp-arm`, `.rp-deco` | Two empty decorations inside the artwork, hidden by default |
 | `.rp-wave` | The audio spectrum, hidden by default. `--wave-style: bars`, `line` or `ring`; `--wave-color` |
 | `.rp-stage`, `.rp-info`, `.rp-title`, `.rp-artist` | The left column, and the song's name |

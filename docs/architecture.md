@@ -66,7 +66,13 @@ Shared LRCLIB result per track plus per-user choices; resolution order is mine >
 
 `frame.rs`: the window has no system frame; `TitleBar.tsx` (and the setup page) draw it, and calling `frame_state` claims it. A page that doesn't within 4 s of loading, such as an older server's web app, gets the system frame back. The bar's height is `--titlebar-h`, 0 elsewhere; `pt-safe` includes it.
 
-`taskbar.rs`: Windows 11 has no API to add to the taskbar, so the song card is a separate no-activate topmost window (`/mini?bar=1`) that a thread keeps over the taskbar every 250 ms. It hides for full-screen apps, an auto-hidden or vertical taskbar, and when nothing plays.
+`taskbar.rs`: Windows 11 has no API to add to the taskbar, so the song card is a separate no-activate topmost window (`/mini?bar=1`) that a thread keeps over the taskbar every 250 ms. It hides for full-screen apps, an auto-hidden or vertical taskbar, and when nothing plays. The card has no box of its own: `taskbar.rs` reads whether the taskbar is light (`SystemUsesLightTheme`) and sets `data-bar`. Its wave (`mini/bars.ts`) comes from the player's window over the `rii-bars` BroadcastChannel, sent only while the card asks for it.
+
+## Videos (BETA)
+
+Files: `video.go`, `web/src/studio/Video.tsx`.
+
+Off by default (`video` in the player settings). The sound stays the library file; the video is muted, follows the player's clock (small drift by playback rate, large by seeking) and is never written to disk. YouTube Music uploads usually have only the cover, so `findVideo` searches for the music video and `alignPrints` compares its sound with the song's: that rejects other recordings and gives `sync`, the offset from each point of the song on (an intro or a scene in the middle shifts it). Answers are kept in `ext_cache` under `video<videoVersion>:<trackId>`; bump `videoVersion` when the matching changes. The stream is H.264 up to 720p, proxied like the streaming API, so it uses the server's bandwidth.
 
 ## Share links
 
@@ -123,7 +129,7 @@ Files: `genre.go`, `enrich_admin.go`, `stats.go` (radio), `autoplay.go`, `web/sr
 
 Files: `stream.go`.
 
-`GET /api/stream/{videoId}` resolves the best audio format with yt-dlp (`--print` of url, ext, codec, bitrate, duration, title, artist; names refined with YouTube Music `next`), caches the googlevideo URL for 4 h (they last about 6 h and are bound to the server's IP, so clients must go through the proxy), coalesces concurrent lookups of the same video, and proxies the bytes with the client's Range header; a 403/410 from YouTube re-resolves once. A video already in the caller's library is served from disk. Meant for bots; the web app keeps downloading into the library.
+`GET /api/stream/{videoId}` resolves the best audio format with yt-dlp (`--print` of url, ext, codec, bitrate, duration, title, artist; names refined with YouTube Music `next`), caches the googlevideo URL for 4 h (they last about 6 h and are bound to the server's IP, so clients must go through the proxy), coalesces concurrent lookups of the same video, and proxies the bytes with the client's Range header; a new link can answer 403 for its first seconds, so `awaitUpstream` waits for it before it is used, and a later 403/410 re-resolves once. A video already in the caller's library is served from disk. Meant for bots; the web app keeps downloading into the library.
 
 ## Listening streak
 

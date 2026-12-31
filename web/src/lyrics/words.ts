@@ -47,6 +47,7 @@ export const DEFAULT_PREFS: PlayerPrefs = {
   lyrics: "side",
   fx: "sweep",
   words: "voice",
+  video: false,
   romaji: false,
   translate: false,
   translateTo: "",

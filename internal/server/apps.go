@@ -88,6 +88,8 @@ var appRouteScopes = map[string]string{
 	"POST /api/stream/prepare":                   "stream",
 	"GET /api/spotify/resolve":                   "search",
 	"GET /api/tracks/{id}/stream":                "stream",
+	"GET /api/tracks/{id}/video":                 "stream",
+	"GET /api/tracks/{id}/video/stream":          "stream",
 	"GET /api/tracks/{id}/cover":                 "stream",
 	"GET /api/playback":                          "playback",
 	"POST /api/playback":                         "playback",

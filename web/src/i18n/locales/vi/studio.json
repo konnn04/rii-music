@@ -1,4 +1,10 @@
 {
+  "video": {
+    "title": "Xem cả video",
+    "hint": "Trình phát toàn màn hình hiện MV của bài nếu tìm thấy. Nhạc vẫn là file đã tải; video chỉ phát trực tuyến, không lưu về máy, nên tốn thêm mạng.",
+    "full": "Video toàn màn hình",
+    "small": "Thu nhỏ video"
+  },
   "title": "Giao diện & lời",
   "open": "Giao diện và hiệu ứng lời",
   "close": "Đóng trình phát",

@@ -102,6 +102,8 @@ export type PlayerPrefs = {
   fx: LyricFx;
   /** voice: words follow the singer; linear: evenly over the line; line: the whole line at once. */
   words: "voice" | "linear" | "line";
+  /** BETA: stream the music video in the full player. */
+  video: boolean;
   romaji: boolean;
   translate: boolean;
   /** "" = the interface language */

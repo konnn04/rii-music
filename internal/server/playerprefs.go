@@ -21,6 +21,7 @@ type PlayerPrefs struct {
 	Lyrics string `json:"lyrics"` // side (next to the artwork) | full
 	Fx     string `json:"fx"`     // lyric effect (lyricFxNames)
 	Words  string `json:"words"`  // voice (follows the singer) | linear | line
+	Video  bool   `json:"video"`  // BETA: stream the music video next to the lyrics
 	// Romanised Japanese and translation under each line.
 	Romaji       bool   `json:"romaji"`
 	Translate    bool   `json:"translate"`

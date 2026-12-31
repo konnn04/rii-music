@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/sync/singleflight"
 	"rii_music/internal/db"
 	"rii_music/internal/vault"
 	"rii_music/internal/ytdlp"
@@ -35,17 +36,18 @@ type Server struct {
 	otpRL    *RateLimiter
 	jobRL    *RateLimiter
 
-	ext      *extClient
-	features *featureIndex
-	co       coIndex
-	np       nowPlayingState
-	playback playbackState
-	rooms    roomHub
-	streams  streamCache
-	move     musicMove
-	words    wordJobs
-	autodl   *autoDL
-	logs     *LogBuffer
+	ext         *extClient
+	features    *featureIndex
+	co          coIndex
+	np          nowPlayingState
+	playback    playbackState
+	rooms       roomHub
+	streams     streamCache
+	videoFlight singleflight.Group
+	move        musicMove
+	words       wordJobs
+	autodl      *autoDL
+	logs        *LogBuffer
 }
 
 func New(cfg Config, database *db.DB, yt *ytdlp.Client, web fs.FS, log *slog.Logger) (*Server, error) {
@@ -99,6 +101,8 @@ func (s *Server) Handler() http.Handler {
 	api("PATCH /api/tracks/{id}", s.handlePatchTrack)
 	api("DELETE /api/tracks/{id}", s.handleDeleteTrack)
 	api("GET /api/tracks/{id}/stream", s.handleStream)
+	api("GET /api/tracks/{id}/video", s.handleTrackVideo)
+	api("GET /api/tracks/{id}/video/stream", s.handleTrackVideoStream)
 	api("GET /api/tracks/{id}/cover", s.handleCover)
 	api("GET /api/tracks/{id}/lyrics", s.handleGetLyrics)
 	api("PUT /api/tracks/{id}/lyrics", s.handlePutLyrics)

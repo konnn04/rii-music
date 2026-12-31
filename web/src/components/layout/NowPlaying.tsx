@@ -15,7 +15,7 @@ import { NowPlayingMenuButton } from "../NowPlayingMenu";
 import { COVER_VT, withCoverTransition } from "@/lib/viewTransition";
 import { useViewEntry, useViewTrack } from "@/player/view";
 import { useLite } from "@/lib/lite";
-import { Artwork, useThemeRoot } from "@/studio/PlayerStudio";
+import { useIdle, useThemeRoot, Visual } from "@/studio/PlayerStudio";
 
 /** Dark scope with the cover blurred behind a scrim and the accent taken from the cover. */
 export function NowPlayingSurface({ children, className = "", style, attrs }: { children: ReactNode; className?: string; style?: CSSProperties; attrs?: Record<string, string | undefined> }) {
@@ -253,7 +253,7 @@ function CoverStage({ onLyrics }: { onLyrics: () => void }) {
             transform: "scale(calc(1 + var(--beat, 0) * 0.025))",
           }}
         >
-          <Artwork />
+          <Visual />
         </div>
       )}
       {roomForLine && (
@@ -276,6 +276,7 @@ export function RightPanel() {
   const panel = usePlayer((s) => s.panel);
   const setPanel = usePlayer((s) => s.setPanel);
   const current = useViewEntry();
+  const idle = useIdle(3000);
   if (!panel) return null;
   const tabs = [
     { key: "nowplaying" as const, label: t("player.np.title") },
@@ -283,7 +284,7 @@ export function RightPanel() {
     { key: "lyrics" as const, label: t("player.np.lyrics") },
   ];
   return (
-    <NowPlayingSurface className="hidden w-[var(--spacing-panel)] shrink-0 flex-col rounded-card lg:flex">
+    <NowPlayingSurface className="np-panel hidden w-[var(--spacing-panel)] shrink-0 flex-col rounded-card lg:flex" attrs={{ "data-idle": idle ? "" : undefined }}>
       <div className="flex h-14 shrink-0 items-center gap-1 px-2">
         <div role="tablist" className="flex flex-1 gap-1">
           {tabs.map((tb) => (
@@ -310,10 +311,14 @@ export function RightPanel() {
                 <LikeCurrent np />
                 <TrackMenuButton track={current.track} />
               </div>
-              {current.track.album && <p className="mt-2 truncate text-body-sm text-np-fg-muted">{t("player.np.album", { album: current.track.album })}</p>}
-              <p className="mt-1 truncate text-body-sm text-np-fg-muted">
-                {current.track.genres?.length ? t("player.np.genres", { genres: current.track.genres.slice(0, 4).join(", ") }) : t("player.np.noGenres")}
-              </p>
+              <div className="np-more">
+                <div className="min-h-0 overflow-hidden">
+                  {current.track.album && <p className="mt-2 truncate text-body-sm text-np-fg-muted">{t("player.np.album", { album: current.track.album })}</p>}
+                  <p className="mt-1 truncate text-body-sm text-np-fg-muted">
+                    {current.track.genres?.length ? t("player.np.genres", { genres: current.track.genres.slice(0, 4).join(", ") }) : t("player.np.noGenres")}
+                  </p>
+                </div>
+              </div>
               <div className="mt-4 min-h-[240px] flex-1 overflow-hidden rounded-card bg-black/20">
                 <div className="flex items-center justify-between px-4 pt-3">
                   <span className="text-overline uppercase text-np-fg-muted">{t("player.np.lyrics")}</span>

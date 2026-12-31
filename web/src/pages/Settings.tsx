@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { Keys } from "@/components/ui/Kbd";
+import { usePlayerPrefs, useSetPrefs } from "@/lyrics/words";
 import { ApiTokens, DiscordPresence, LanguageSettings } from "./SettingsExtra";
 import { Link, useCanGoBack, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { Group, Row, Segmented, Toggle } from "@/components/ui/form";
@@ -127,6 +129,7 @@ export function SettingsPage() {
                 on={engine.simpleMode}
                 set={(v) => engine.setSimpleMode(v)}
               />
+              <VideoToggle />
               <Row label={t("sound.title")} hint={t("sound.settingsHint")}>
                 <SoundButton variant="button" />
               </Row>
@@ -207,20 +210,21 @@ export function SettingsPage() {
           {tab === "about" && (
             <>
             <Group title={t("settings.shortcuts.title")} icon="keyboard">
-              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 py-2 text-body-sm">
+              <dl className="grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-3 py-3 text-body-sm">
                 {[
                   ["Space", t("settings.shortcuts.playPause")],
                   ["← / →", t("settings.shortcuts.seek")],
-                  ["Shift + ← / →", t("settings.shortcuts.prevNext")],
+                  ["Shift+← / Shift+→", t("settings.shortcuts.prevNext")],
                   ["M", t("settings.shortcuts.mute")],
                   ["L", t("settings.shortcuts.lyrics")],
                   ["K", t("karaoke.shortcutToggle")],
                   ["Q", t("settings.shortcuts.queue")],
                   ["/", t("common.nav.search")],
+                  ["Ctrl+B", t("common.nav.collapse")],
                 ].map(([k, v]) => (
                   <div key={k} className="contents">
                     <dt>
-                      <kbd className="rounded-xs bg-surface-2 px-2 py-0.5 font-sans text-caption">{k}</kbd>
+                      <Keys keys={k} />
                     </dt>
                     <dd className="text-fg-muted">{v}</dd>
                   </div>
@@ -947,4 +951,11 @@ function DesktopSettings() {
       )}
     </Group>
   );
+}
+
+/** BETA: the music video in the full player. Kept with the player's settings, so it follows the account. */
+function VideoToggle() {
+  const p = usePlayerPrefs();
+  const set = useSetPrefs();
+  return <Toggle label={t("studio.video.title")} badge="BETA" hint={t("studio.video.hint")} on={p.video} set={(video) => set({ video })} />;
 }

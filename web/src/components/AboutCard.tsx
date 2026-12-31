@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useBranding } from "@/lib/branding";
 import { Icon } from "@/components/ui/Icon";
+import { Button } from "@/components/ui/Button";
+import { DonateLink, openFeedback, useSupport } from "@/components/Feedback";
 import { t } from "@/i18n";
 
 type Credit = {
@@ -33,6 +35,7 @@ const CREDITS: readonly Credit[] = [
 /** Settings card showing app version, credits, and usage note. */
 export function AboutCard() {
   const brand = useBranding();
+  const support = useSupport();
   const health = useQuery({
     queryKey: ["health"],
     queryFn: () => api<{ version: string }>("/api/health"),
@@ -53,6 +56,18 @@ export function AboutCard() {
           <div className="text-body font-medium">{brand.name}</div>
           {versionLabel && <span className="font-mono text-caption text-fg-muted">{versionLabel}</span>}
         </div>
+
+        {support && (support.feedback || support.donateUrl) && (
+          <div className="flex flex-wrap items-center gap-2 py-4">
+            <p className="min-w-48 flex-1 text-body-sm text-fg-muted">{t("support.about")}</p>
+            {support.feedback && (
+              <Button size="sm" icon="chat" onClick={() => openFeedback()}>
+                {t("support.title")}
+              </Button>
+            )}
+            {support.donateUrl && <DonateLink url={support.donateUrl} />}
+          </div>
+        )}
 
         <div className="flex flex-col gap-3 py-4">
           <div className="flex items-center gap-2 text-label text-fg-muted">

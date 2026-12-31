@@ -152,5 +152,10 @@
   "Chưa cấu hình AI dịch lời: nhập địa chỉ API và tên model trong Cài đặt": "AI translation isn't set up: enter the API address and model name in Settings",
   "Dịch vụ AI báo hết lượt. Đợi một lúc rồi thử lại": "The AI service says its limit is reached. Wait a while and try again",
   "Không tìm thấy model hoặc địa chỉ API của AI. Kiểm tra lại trong Cài đặt": "The AI model or API address wasn't found. Check it in Settings",
-  "AI trả lời không đúng số dòng. Thử lại hoặc đổi model khác": "The AI answered with the wrong number of lines. Try again or another model"
+  "AI trả lời không đúng số dòng. Thử lại hoặc đổi model khác": "The AI answered with the wrong number of lines. Try again or another model",
+  "Máy chủ này chưa bật góp ý": "Feedback is off on this server",
+  "Chọn số sao hoặc viết vài dòng góp ý": "Pick a rating or write a few words",
+  "Góp ý tối đa 2000 ký tự": "Feedback can be up to 2000 characters",
+  "Bạn gửi góp ý hơi nhanh. Đợi vài phút rồi thử lại": "That's a lot of feedback at once. Wait a few minutes and try again",
+  "Chưa gửi được góp ý. Thử lại sau nhé": "Your feedback couldn't be sent. Try again later"
 }

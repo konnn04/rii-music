@@ -254,22 +254,9 @@ function Sidebar() {
       aria-label={t("common.nav.sidebar")}
     >
       <nav className="flex flex-col gap-1 rounded-card bg-surface-1 p-2" aria-label={t("common.nav.mainNav")}>
-        <div className={`mb-1 hidden h-12 items-center gap-2 lg:flex ${wide ? "pl-3" : "justify-center"}`}>
-          {wide && (
-            <>
-              <img src={brand.logoUrl} alt="" className="size-7 rounded-xs object-contain" />
-              <span className="min-w-0 flex-1 truncate text-title-3 tracking-tight">{brand.name}</span>
-            </>
-          )}
-          <IconButton
-            icon="sidebar"
-            label={t(wide ? "common.nav.collapse" : "common.nav.expand")}
-            shortcut="Ctrl+B"
-            aria-expanded={wide}
-            onClick={toggleSidebar}
-            size={20}
-            className="!size-10"
-          />
+        <div className={`mb-1 hidden h-12 items-center gap-2 lg:flex ${wide ? "px-3" : "justify-center"}`}>
+          <img src={brand.logoUrl} alt="" className="size-7 rounded-xs object-contain" />
+          {wide && <span className="min-w-0 flex-1 truncate text-title-3 tracking-tight">{brand.name}</span>}
         </div>
         {nav.filter((n) => !n.admin || isAdmin).map((n) => {
           const on = isActive(pathname, n.to);
@@ -371,6 +358,17 @@ function Sidebar() {
           ) : wide && (
             <p className="px-3 pb-2 text-caption text-fg-subtle">{t("ui.follow.sidebarEmpty")}</p>
           )}
+        </div>
+        <div className={`mt-2 flex shrink-0 border-t border-line pt-2 ${wide ? "justify-end" : "justify-center"}`}>
+          <IconButton
+            icon="sidebar"
+            label={t(wide ? "common.nav.collapse" : "common.nav.expand")}
+            shortcut="Ctrl+B"
+            aria-expanded={wide}
+            onClick={toggleSidebar}
+            size={20}
+            className="!size-10"
+          />
         </div>
       </section>
     </aside>

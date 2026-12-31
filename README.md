@@ -8,6 +8,8 @@ Self-hosted music for you and your friends. Find and download songs from YouTube
 
 One Go binary serves the web app and the API; data lives in PostgreSQL, music files in a folder.
 
+[![Watch the RiiMusic intro (76 seconds)](docs/media/riimusic-intro.jpg)](https://github.com/konnn04/rii-music/blob/main/docs/media/riimusic-intro.mp4)
+
 ## Highlights
 
 - Full player: crossfade, gapless albums, loudness levelling, synced lyrics, sleep timer, EQ and sound effects, lock-screen controls, installable PWA.
@@ -18,12 +20,6 @@ One Go binary serves the web app and the API; data lives in PostgreSQL, music fi
 - Interface in Vietnamese and English.
 
 See [docs/features.md](docs/features.md) for the full list.
-
-
-
-https://github.com/user-attachments/assets/0675e293-3449-4528-9492-48c28b9be3c9
-
-
 
 ## Quick start
 
@@ -49,3 +45,7 @@ Open `http://<server>:8080` and sign in with the admin account. Running from sou
 | [Architecture](docs/architecture.md) | How it works inside |
 
 Contributing (commands, layout, conventions): [AGENTS.md](AGENTS.md).
+
+## License
+
+[MIT](LICENSE) © Nguyen Thanh Trieu. The license covers RiiMusic's code, not the music, artwork, lyrics and videos it finds or plays: those belong to their owners.

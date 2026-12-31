@@ -7,7 +7,7 @@
 - Synced lyrics from LRCLIB, with offset adjustment, picking another version or pasting your own.
 - **Full player** (key `L`): artwork, song, lyrics and controls, with lyrics beside the artwork or filling the screen. Everything but the song fades out after 3 seconds without moving the mouse. Nine looks, plus your own CSS ([themes.md](themes.md)), saved to the account.
 - **Lyric effects**: sweep, glow, sparkle, wave, bounce, 3D, focus or plain. Words light up **with the voice** (the server listens to the song once and estimates when each word is sung; dense music or backing vocals can throw it off), evenly, or a whole line at a time.
-- **Translated lyrics** under each line, by MyMemory (free, daily limit), LibreTranslate, or any OpenAI-compatible AI with your own key; **romaji** for Japanese (lyrics that come twice, in Japanese and in romaji, are shown as one).
+- **Translated lyrics** under each line, by MyMemory (free, daily limit), LibreTranslate, or any OpenAI-compatible AI with your own key; **romaji** for Japanese, under the original or as the main line that lights up (lyrics that come twice, in Japanese and in romaji, are shown as one).
 - Lock-screen and notification controls (Media Session); installable as an app (PWA).
 - **Karaoke** (key `K`, or ⋯ → Karaoke): big synced lyrics with the same effects; controls fade out while it plays, key shift −6…+6 semitones. Vocals: **Nhanh** (quick) removes centre vocals live, with a vocal level slider; **AI** (after a confirmation) separates the vocals on the device **while it plays**: the part at the playhead first, the rest in the background, the quick remover filling any part not ready yet. The choice is remembered. Models (in the vocals menu): Spleeter (fastest, keeps up on weak computers), KARA, KARA 2, Inst HQ 3; each song is kept once separated. **Export a karaoke video** (MP4/WebM, 720p/1080p) with the lyrics, progress, cover and a beat pulse, rendered in the browser. Closing the karaoke screen turns karaoke off; not available in a Nghe chung room.
 - Sleep timer: 5–90 minutes with a fade-out, or "at the end of this song".
@@ -56,6 +56,7 @@
 - Sign in with a password or a one-time code by email; password reset by code. Emails are HTML with a plain-text part; code emails start their subject with the code so mail apps recognise it.
 - Admin: suggestion and download limits (songs autoplay keeps queued and downloads, auto-download per run, songs per playlist link), users and storage limits, system status and logs, yt-dlp updates, download format, site name / logo / description, Discord application id.
 - Share a song by link: signed-out visitors get a 30-second preview.
+- Feedback about the app: once a user has listened for some hours, a small card asks for a rating and a few words, sent to the server owner's webhook (Discord, Slack or JSON); always available in Settings → About, next to an optional Ko-fi button.
 - Interface in Vietnamese and English.
 
 ## Desktop app

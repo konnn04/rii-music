@@ -348,3 +348,42 @@ input[readonly] {
     width: 100%;
   }
 }
+
+/* The window's own frame on Windows */
+.titlebar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 10;
+  display: flex;
+  height: 36px;
+  align-items: center;
+  user-select: none;
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.titlebar span {
+  flex: 1;
+  padding-left: 14px;
+}
+.titlebar button {
+  width: 46px;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: var(--text);
+}
+.titlebar button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.titlebar button[data-frame="close"]:hover {
+  background: #e81123;
+  color: #fff;
+}
+.titlebar svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+}

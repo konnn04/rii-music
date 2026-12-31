@@ -3,6 +3,9 @@
 
   const STRINGS = {
     vi: {
+      minimize: "Thu nhỏ",
+      maximize: "Phóng to",
+      close: "Đóng",
       subtitle: "Chọn cách bạn muốn nghe nhạc",
       localTitle: "Nghe trên máy này (Local)",
       localDesc: "Không cần tài khoản. Nhạc được lưu mã hóa ngay trong thư mục nhạc trên máy.",
@@ -24,6 +27,9 @@
       okPrefix: "✓ Phiên bản ",
     },
     en: {
+      minimize: "Minimise",
+      maximize: "Maximise",
+      close: "Close",
       subtitle: "Choose how you want to listen",
       localTitle: "Listen on this device (Local)",
       localDesc: "No account needed. Music is stored encrypted in your local music folder.",
@@ -57,11 +63,37 @@
         el.textContent = dict[key];
       }
     });
+    document.querySelectorAll("[data-i18n-label]").forEach((el) => {
+      const label = dict[el.getAttribute("data-i18n-label")];
+      if (label) {
+        el.setAttribute("aria-label", label);
+        el.title = label;
+      }
+    });
   }
 
   const tauri = window.__TAURI__;
   const invoke = tauri && tauri.core ? tauri.core.invoke : null;
   const listen = tauri && tauri.event ? tauri.event.listen : null;
+
+  // The window's own title bar (Windows). Asking for the state also tells the
+  // app that this page draws one.
+  const titlebar = document.getElementById("titlebar");
+  if (invoke && titlebar) {
+    const frame = (cmd) => invoke("frame_cmd", { cmd }).catch(() => {});
+    invoke("frame_state")
+      .then((st) => titlebar.classList.toggle("hidden", !(st && st.custom)))
+      .catch(() => {});
+    titlebar.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (b) frame(b.dataset.frame);
+    });
+    titlebar.addEventListener("mousedown", (e) => {
+      if (e.button !== 0 || e.target.closest("button")) return;
+      e.preventDefault();
+      frame(e.detail === 2 ? "maximize" : "drag");
+    });
+  }
 
   const viewSetup = document.getElementById("view-setup");
   const viewStarting = document.getElementById("view-starting");
@@ -180,8 +212,13 @@
     if (!invoke) return;
 
     btnStart.disabled = true;
-    btnStart.textContent = dict.startingBtn;
+    btnStart.textContent = selectedMode === "client" ? dict.checking : dict.startingBtn;
     try {
+      // A wrong address is refused here, before it is saved.
+      if (selectedMode === "client") {
+        await invoke("check_server", { url: serverUrl });
+        btnStart.textContent = dict.startingBtn;
+      }
       await invoke("save_setup", {
         config: {
           mode: selectedMode,

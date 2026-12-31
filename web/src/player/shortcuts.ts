@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { engine } from "./engine";
 import { usePlayer } from "./store";
+import { toggleSidebar } from "@/lib/sidebar";
 import { openKaraoke, useKaraoke } from "@/karaoke/store";
 
 const isTyping = (t: EventTarget | null) => {
@@ -10,11 +11,16 @@ const isTyping = (t: EventTarget | null) => {
 
 /**
  * Space play/pause · ←/→ seek 5 s · Shift+←/→ previous/next · M mute
- * L lyrics · K karaoke · Q queue · / focus search
+ * L lyrics · K karaoke · Q queue · / focus search · Ctrl+B sidebar
  */
 export function useShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "b" && !isTyping(e.target)) {
+        e.preventDefault();
+        toggleSidebar();
+        return;
+      }
       if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
       // Let focused buttons/sliders keep their own Space/arrow behaviour.
       const role = (e.target as HTMLElement)?.getAttribute?.("role");

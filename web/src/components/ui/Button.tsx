@@ -1,5 +1,6 @@
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
+import { Keys } from "./Kbd";
 import { Tooltip } from "./Tooltip";
 import { t } from "@/i18n";
 
@@ -64,7 +65,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconBtnProps>(function I
     </button>
   );
   if (!tooltip) return btn;
-  return <Tooltip content={shortcut ? `${label} (${shortcut})` : label}>{btn}</Tooltip>;
+  return <Tooltip content={shortcut ? <span className="flex items-center gap-2">{label}<Keys keys={shortcut} /></span> : label}>{btn}</Tooltip>;
 });
 
 /** Large round play button. */

@@ -32,7 +32,7 @@ export function SeekBar({ np, compact }: { np?: boolean; compact?: boolean }) {
     return (
       <div className="flex flex-col">
         {slider}
-        <div className="flex justify-between">
+        <div className="mt-1 flex justify-between">
           {times("", fmtTime(v))}
           {times("text-right", `-${fmtTime(Math.max(0, duration - v))}`)}
         </div>
@@ -79,27 +79,45 @@ export function Transport({ size = "md", np }: { size?: "md" | "lg"; np?: boolea
   );
 }
 
+/** Icon and percent; the slider opens to their left on hover, so the icon stays under the pointer. */
 export function VolumeControl() {
   const { volume, muted } = useViewVolume();
   const remote = !!useRemoteView();
   const [drag, setDrag] = useState<number | null>(null);
+  const [held, setHeld] = useState(false);
   const shown = drag ?? (muted ? 0 : volume * 100);
+  // Dragging past the edge must not close the slider.
+  const hold = () => {
+    setHeld(true);
+    const release = () => {
+      setHeld(false);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+    };
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+  };
   return (
-    <div className="flex w-36 items-center gap-1">
-      <IconButton icon={muted || volume === 0 ? "volume-mute" : "volume"} label={muted ? t("ui.player.unmute") : t("ui.player.mute")} shortcut="M" onClick={ctl.toggleMute} size={20} />
-      <Slider
-        label={t("ui.player.volume")}
-        value={shown}
-        max={100}
-        // Local: live. Remote: on release, one command instead of dozens.
-        onChange={(v) => (remote ? setDrag(v) : ctl.setVolume(v / 100))}
-        onCommit={(v) => {
-          if (remote) ctl.setVolume(v / 100);
-          setDrag(null);
-        }}
-        className="flex-1"
-        valueText={`${Math.round(shown)}%`}
-      />
+    <div className="vol flex items-center" data-held={held ? "" : undefined}>
+      <div className="vol-slider" onPointerDown={hold}>
+        <Slider
+          label={t("ui.player.volume")}
+          value={shown}
+          max={100}
+          // Local: live. Remote: on release, one command instead of dozens.
+          onChange={(v) => (remote ? setDrag(v) : ctl.setVolume(v / 100))}
+          onCommit={(v) => {
+            if (remote) ctl.setVolume(v / 100);
+            setDrag(null);
+          }}
+          className="w-24"
+          valueText={`${Math.round(shown)}%`}
+        />
+      </div>
+      <IconButton icon={muted || volume === 0 ? "volume-mute" : "volume"} label={muted ? t("ui.player.unmute") : t("ui.player.mute")} shortcut="M" onClick={ctl.toggleMute} size={20} className="!size-10" />
+      <span className="w-9 text-caption tabular text-fg-muted" aria-hidden>
+        {Math.round(shown)}%
+      </span>
     </div>
   );
 }

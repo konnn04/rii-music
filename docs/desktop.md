@@ -15,6 +15,8 @@ The first start asks which one to use; **Settings → Desktop app → Đổi ch�
 
 - Runs in the tray; closing the window keeps the music playing. Start with the computer (Settings → Desktop app).
 - Media keys, and on Windows prev / play-pause / next buttons in the taskbar preview.
+- On Windows, a title bar of the app's own with the account menu, downloads, rooms, and tools that unfold on hover.
+- On Windows, **the song on the taskbar** (Settings → Desktop app, off by default): a small card at the left or by the clock, with a small live wave that turns into playback buttons on hover. It can show the lyric line being sung instead of the song's name.
 - **Mini player**: a small always-on-top window (player bar ⋯ → Trình phát mini, or the tray menu).
 - Notifications when a download you started finishes while the window is hidden.
 - Discord "Listening to…" status straight to Discord on the same computer, no agent or token ([discord.md](discord.md)).

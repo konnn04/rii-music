@@ -294,6 +294,9 @@ h1{font-size:1.25rem;margin:0 0 8px}
 .addr{font-family:ui-monospace,monospace;font-size:.9rem;opacity:.75;word-break:break-all;margin:0 0 20px}
 button{background:#EDEDF2;color:#0E0F12;border:0;border-radius:8px;padding:10px 20px;font-size:.95rem;font-weight:600;cursor:pointer}
 button:hover{opacity:.9}
+.actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#change{background:#24262D;color:#EDEDF2}
+[hidden]{display:none}
 .hint{margin-top:20px;font-size:.85rem;opacity:.65}
 </style>
 </head>
@@ -301,9 +304,25 @@ button:hover{opacity:.9}
 <main>
 <h1>Không kết nối được máy chủ RiiMusic</h1>
 <p class="addr">%s</p>
+<div class="actions">
 <button type="button" onclick="location.reload()">Thử lại</button>
+<button type="button" id="change" hidden>Đổi máy chủ</button>
+</div>
 <p class="hint">Đổi máy chủ trong khay hệ thống → Đổi chế độ</p>
 </main>
+<script>
+// In the desktop app: straight back to the setup screen.
+(function () {
+  var core = window.__TAURI__ && window.__TAURI__.core;
+  if (!core) return;
+  var b = document.getElementById("change"), hint = document.querySelector(".hint");
+  b.hidden = false;
+  hint.hidden = true;
+  b.onclick = function () {
+    core.invoke("switch_mode").catch(function () { hint.hidden = false; });
+  };
+})();
+</script>
 </body>
 </html>
 `, escaped))

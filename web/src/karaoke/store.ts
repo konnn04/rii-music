@@ -28,13 +28,19 @@ export type SepStatus = {
 };
 
 export type KaraokeState = {
-  /** Always starts "off": karaoke is on only while its screen is open. */
+  /** Karaoke is on only while its screen is open… */
   mode: KaraokeMode;
+  /** …and opens in the mode used last on this device. */
+  lastMode: KaraokeMode;
+  /** The note about AI separation (download, heat) was accepted once. */
+  aiOk: boolean;
   /** AI separation model (Settings → Sound, or the AI confirmation). */
   model: ModelId;
   vocal: number;
   key: number;
   open: boolean;
+  /** The mode menu is open: the controls stay. */
+  menu: boolean;
   sep: SepStatus | null;
   ready: Record<string, true>;
   /** Song (uid) that ended before its AI instrumental was ready: held, not skipped. */
@@ -57,7 +63,7 @@ function clampKey(v: unknown): number {
   return Math.max(-6, Math.min(6, Math.round(v))) || 0;
 }
 
-type Persisted = Pick<KaraokeState, "model" | "vocal" | "key">;
+type Persisted = Pick<KaraokeState, "model" | "vocal" | "key" | "lastMode" | "aiOk">;
 
 function loadPersisted(): Persisted {
   try {
@@ -67,15 +73,17 @@ function loadPersisted(): Persisted {
       model: isModelId(data?.model) ? data.model : DEFAULT_MODEL,
       vocal: clampVocal(data?.vocal),
       key: clampKey(data?.key),
+      lastMode: parseMode(data?.mode),
+      aiOk: data?.aiOk === true,
     };
   } catch {
-    return { model: DEFAULT_MODEL, vocal: 0, key: 0 };
+    return { model: DEFAULT_MODEL, vocal: 0, key: 0, lastMode: "off", aiOk: false };
   }
 }
 
 function savePersisted(s: Persisted) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ model: s.model, vocal: s.vocal, key: s.key }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ model: s.model, vocal: s.vocal, key: s.key, mode: s.lastMode, aiOk: s.aiOk }));
   } catch {
     /* ignore */
   }
@@ -85,20 +93,21 @@ export const useKaraoke = create<KaraokeState>()(() => ({
   ...loadPersisted(),
   mode: "off",
   open: false,
+  menu: false,
   sep: null,
   holding: null,
   ready: {},
 }));
 
 useKaraoke.subscribe((s, prev) => {
-  if (s.model !== prev.model || s.vocal !== prev.vocal || s.key !== prev.key) {
+  if (s.model !== prev.model || s.vocal !== prev.vocal || s.key !== prev.key || s.lastMode !== prev.lastMode || s.aiOk !== prev.aiOk) {
     savePersisted(s);
   }
 });
 
 export function setKaraokeMode(m: KaraokeMode): void {
   if (m !== "off" && blockedByRoom()) return;
-  useKaraoke.setState({ mode: parseMode(m) });
+  useKaraoke.setState({ mode: parseMode(m), lastMode: parseMode(m) });
 }
 
 export function setVocal(v: number): void {
@@ -109,10 +118,11 @@ export function setKey(k: number): void {
   useKaraoke.setState({ key: clampKey(k) });
 }
 
-/** Closing the karaoke screen also turns karaoke off. */
+/** Opens in the mode used last; closing the karaoke screen also turns karaoke off. */
 export function openKaraoke(open: boolean): void {
   if (open && blockedByRoom()) return;
-  useKaraoke.setState(open ? { open: true } : { open: false, mode: "off" });
+  const { lastMode, aiOk } = useKaraoke.getState();
+  useKaraoke.setState(open ? { open: true, mode: lastMode === "ai" && !aiOk ? "off" : lastMode } : { open: false, mode: "off" });
 }
 
 export function setKaraokeModel(m: ModelId): void {

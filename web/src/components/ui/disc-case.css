@@ -1,0 +1,76 @@
+/* CD case (DiscCase.tsx). Everything stays inside the card's square: cards far
+   off screen are clipped to their box (content-visibility). */
+.disc-case {
+  position: relative;
+  aspect-ratio: 1;
+  width: 100%;
+  perspective: 700px;
+}
+.disc-case-box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform-origin: 0 50%;
+}
+.disc-case-cd,
+.disc-case-spine,
+.disc-case-shine {
+  display: none;
+  pointer-events: none;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-lite]) .disc-case-box {
+    transition: transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  :root:not([data-lite]) .disc-case-cd,
+  :root:not([data-lite]) .disc-case-spine,
+  :root:not([data-lite]) .disc-case-shine {
+    display: block;
+    position: absolute;
+    opacity: 0;
+  }
+  .disc-case-cd {
+    top: 9%;
+    left: 9%;
+    width: 82%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, var(--vg-canvas, #0e0f12) 0 7%, rgb(255 255 255 / 0.55) 7.5% 8.5%, rgb(210 214 224 / 0.35) 9% 17%, rgb(255 255 255 / 0.5) 17.5% 18.2%, transparent 18.6%),
+      conic-gradient(from 20deg, #dfe3ea, #9aa3b5 8%, #f6d9ea 15%, #bfe3f5 21%, #e9ecf2 29%, #8f97a8 42%, #e4e7ee 52%, #a2aabb 60%, #d7f0d9 66%, #f7e6c4 72%, #e8ebf1 80%, #929aab 92%, #dfe3ea);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.45);
+    transition:
+      transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 160ms;
+  }
+  /* The case's thickness, on the side that turns towards you. */
+  .disc-case-spine {
+    top: 0;
+    left: 0;
+    width: 14px;
+    height: 100%;
+    border-radius: 2px;
+    background: linear-gradient(to right, #15171c, #3a3f4b 45%, #1c1f26);
+    transform-origin: 0 50%;
+    transform: rotateY(90deg);
+    transition: opacity 120ms;
+  }
+  .disc-case-shine {
+    inset: 0;
+    border-radius: var(--radius-card);
+    background: linear-gradient(115deg, rgb(255 255 255 / 0.28), transparent 32%, transparent 62%, rgb(255 255 255 / 0.12));
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+    transition: opacity 300ms;
+  }
+  :root:not([data-lite]) .group:is(:hover, :focus-visible) .disc-case-box {
+    transform: translateX(5%) scale(0.86) rotateY(26deg);
+  }
+  :root:not([data-lite]) .group:is(:hover, :focus-visible) .disc-case-cd {
+    opacity: 1;
+    transform: translateX(11%) rotate(150deg);
+  }
+  :root:not([data-lite]) .group:is(:hover, :focus-visible) :is(.disc-case-spine, .disc-case-shine) {
+    opacity: 1;
+  }
+}

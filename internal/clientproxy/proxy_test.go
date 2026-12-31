@@ -289,6 +289,8 @@ func TestUpstreamDownReturns502(t *testing.T) {
 		remoteURL.String(),
 		"Thử lại",
 		"location.reload()",
+		"Đổi máy chủ</button>",
+		"switch_mode",
 		"Đổi máy chủ trong khay hệ thống → Đổi chế độ",
 		"#0E0F12",
 		"#EDEDF2",

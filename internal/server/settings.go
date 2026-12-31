@@ -33,6 +33,9 @@ type Settings struct {
 	// Discord presence through the desktop agent.
 	DiscordPresence bool   `json:"discordPresence"`
 	Language        string `json:"language"` // UI: vi | en
+	// The full player and lyrics (playerprefs.go), and the user's own themes.
+	Player       PlayerPrefs   `json:"player"`
+	PlayerThemes []PlayerTheme `json:"playerThemes"`
 }
 
 var accentNames = map[string]bool{
@@ -41,7 +44,7 @@ var accentNames = map[string]bool{
 }
 
 func defaultSettings() Settings {
-	return Settings{CrossfadeSec: 4, GaplessAlbum: true, Normalize: true, Theme: "dark", Accent: "indigo", Visualizer: true, AutoplayMode: "free", PrefLangs: []string{}, PrefGenres: []string{}, PrefArtists: []string{}}
+	return Settings{CrossfadeSec: 4, GaplessAlbum: true, Normalize: true, Theme: "dark", Accent: "indigo", Visualizer: true, AutoplayMode: "free", PrefLangs: []string{}, PrefGenres: []string{}, PrefArtists: []string{}, Player: defaultPlayerPrefs(), PlayerThemes: []PlayerTheme{}}
 }
 
 func (st *Settings) sanitize() {
@@ -62,6 +65,8 @@ func (st *Settings) sanitize() {
 	if st.Language != "en" {
 		st.Language = "vi"
 	}
+	st.PlayerThemes = sanitizeThemes(st.PlayerThemes)
+	st.Player.sanitize(st.PlayerThemes)
 	clip := func(xs []string, n, each int) []string {
 		out := []string{}
 		for _, x := range xs {
@@ -96,6 +101,7 @@ func (s *Server) settingsView(uid string) Settings {
 	st := s.loadSettings(uid)
 	srv := s.serverSettings()
 	st.Limits = &PlayLimits{AutoplayTarget: srv.AutoplayTarget, AutoplayDownloads: srv.AutoplayDownloads}
+	st.Player.AIKeySet, st.Player.LibreKeySet = s.hasUserSecret(uid, "ai"), s.hasUserSecret(uid, "libre")
 	return st
 }
 
@@ -103,8 +109,12 @@ func (s *Server) handlePutSettings(w http.ResponseWriter, r *http.Request) {
 	uid := userOf(r).ID
 	st := s.loadSettings(uid)
 	prev := st
+	st.PlayerThemes = nil // a sent list replaces the stored one (decoding into it would mix fields)
 	if !readJSON(w, r, &st) {
 		return
+	}
+	if st.PlayerThemes == nil {
+		st.PlayerThemes = prev.PlayerThemes
 	}
 	st.sanitize()
 	st.Limits = nil // admin's, not stored per user

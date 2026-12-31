@@ -1,0 +1,87 @@
+/* Cassette: a mixtape. Both reels turn; the cover is the sticker, and the tape
+   runs from the left reel to the right one with the song. */
+.rp {
+  background: #1d2a35;
+  --np-accent: #f2b134;
+  --lyric-on: #fff6e2;
+  --lyric-glow: #ed553b;
+  --np-fg-muted: #d5cbb6;
+}
+.rp-backdrop {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -5;
+  background:
+    linear-gradient(90deg, #f2b134 0 0.9%, #ed553b 0.9% 1.8%, #3caea3 1.8% 2.7%, transparent 2.7%),
+    linear-gradient(180deg, rgb(29 42 53 / 0.9), rgb(18 27 35 / 0.97));
+  opacity: calc(0.85 + var(--energy, 0) * 0.15);
+}
+.rp-art { aspect-ratio: 1.56; }
+.rp { --rp-art-size: min(42vw, 82vh); }
+.rp-disc {
+  border-radius: 18px;
+  background: linear-gradient(180deg, #efe4cd, #d9caab);
+  box-shadow: 0 26px 60px rgb(0 0 0 / 0.5), inset 0 0 0 3px rgb(0 0 0 / 0.14), inset 0 -10px 0 rgb(0 0 0 / 0.08);
+}
+/* Sticker */
+.rp-cover {
+  inset: 7% 6% auto 6%;
+  width: 88%;
+  height: 66%;
+  border-radius: 8px;
+  filter: saturate(0.9) sepia(0.12);
+}
+/* Window with the tape */
+.rp-disc::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 21%;
+  right: 21%;
+  top: 31%;
+  height: 30%;
+  border-radius: 99px;
+  background:
+    radial-gradient(circle at 15.5% 50%, #2a1c14 calc(34% - var(--progress, 0) * 14%), transparent calc(34.6% - var(--progress, 0) * 14%)),
+    radial-gradient(circle at 84.5% 50%, #2a1c14 calc(20% + var(--progress, 0) * 14%), transparent calc(20.6% + var(--progress, 0) * 14%)),
+    #8c7a66;
+  box-shadow: 0 0 0 5px #efe4cd, inset 0 4px 14px rgb(0 0 0 / 0.5);
+}
+/* Reels */
+.rp-arm,
+.rp-deco {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  top: 37.3%;
+  width: 11.200%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #efe4cd 0 24%, transparent 25%),
+    repeating-conic-gradient(#efe4cd 0 18deg, #33251b 18deg 60deg);
+  box-shadow: 0 0 0 4px #efe4cd;
+  animation: reel 3s linear infinite;
+}
+.rp-arm { left: 24.400%; }
+.rp-deco { right: 24.400%; }
+.rp:not([data-playing]) :is(.rp-arm, .rp-deco) { animation-play-state: paused; }
+/* The part at the bottom */
+.rp-disc::after {
+  content: "RII · C-90 · STEREO";
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 0;
+  height: 19%;
+  display: grid;
+  place-items: center;
+  clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%);
+  background: #c9b893;
+  color: #5c4a35;
+  font: 700 clamp(0.5rem, 0.8vw, 0.8rem) / 1 ui-monospace, monospace;
+  letter-spacing: 0.2em;
+}
+.rp-title, .rp-artist { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: -0.03em; }
+@keyframes reel { to { transform: rotate(-360deg); } }

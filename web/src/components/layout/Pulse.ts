@@ -10,8 +10,9 @@
 import { useEffect, type RefObject } from "react";
 import { engine } from "@/player/engine";
 import { usePlayback } from "@/player/store";
+import type { BackdropHandle } from "./Backdrop";
 
-export function usePulse(root: RefObject<HTMLElement | null>, enabled: boolean) {
+export function usePulse(root: RefObject<HTMLElement | null>, enabled: boolean, backdrop: RefObject<BackdropHandle | null>) {
   useEffect(() => {
     const el = root.current;
     if (!enabled || !el) return;
@@ -21,8 +22,10 @@ export function usePulse(root: RefObject<HTMLElement | null>, enabled: boolean) 
     let raf = 0;
     let beat = 0, energy = 0, bassAvg = 0.3, lastT = performance.now();
 
+    let sent = "";
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      if (now - lastT < 26) return; // 30-odd a second looks the same and spares the graphics chip
       const dt = Math.min(0.1, (now - lastT) / 1000);
       lastT = now;
       const k = dt * 60; // per-frame constants are tuned for 60 fps
@@ -41,11 +44,16 @@ export function usePulse(root: RefObject<HTMLElement | null>, enabled: boolean) 
         beat *= Math.pow(0.86, k);
       }
       const b = beat * (0.35 + 0.65 * energy) * (reduced ? 0.3 : 1);
-      if (now - lastScan > 1000) {
+      const bs = b.toFixed(3), es = energy.toFixed(3);
+      const scan = now - lastScan > 1000;
+      if (scan) {
         targets = Array.from(el.querySelectorAll<HTMLElement>("[data-beat]"));
         lastScan = now;
       }
-      const bs = b.toFixed(3), es = energy.toFixed(3);
+      // At rest: nothing to redraw.
+      if (!scan && sent === bs + es) return;
+      backdrop.current?.draw(b, energy);
+      sent = bs + es;
       for (const t of targets) {
         t.style.setProperty("--beat", bs);
         t.style.setProperty("--energy", es);
@@ -54,10 +62,11 @@ export function usePulse(root: RefObject<HTMLElement | null>, enabled: boolean) 
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
+      backdrop.current?.draw(0, 0);
       for (const t of el.querySelectorAll<HTMLElement>("[data-beat]")) {
         t.style.removeProperty("--beat");
         t.style.removeProperty("--energy");
       }
     };
-  }, [root, enabled]);
+  }, [root, enabled, backdrop]);
 }

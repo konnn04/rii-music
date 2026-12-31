@@ -65,7 +65,9 @@
     "logout": "Sign out",
     "backBtn": "Back",
     "forwardBtn": "Forward",
-    "searchPlaceholder": "Search songs, artists, albums, playlists…  ( / )",
+    "searchPlaceholder": "Search songs, artists, albums, playlists…",
+    "collapse": "Collapse the sidebar",
+    "expand": "Expand the sidebar",
     "mainNav": "Main navigation",
     "sidebar": "Sidebar",
     "account": "Account"

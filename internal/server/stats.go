@@ -32,7 +32,7 @@ func (s *Server) handleListen(w http.ResponseWriter, r *http.Request) {
 		httpError(w, http.StatusBadRequest, "action không hợp lệ")
 		return
 	}
-	now := nowMs()
+	now, ref := nowMs(), body.StartedAt
 	if body.StartedAt <= 0 || body.StartedAt > now {
 		body.StartedAt = now
 	}
@@ -55,10 +55,41 @@ func (s *Server) handleListen(w http.ResponseWriter, r *http.Request) {
 		httpError(w, http.StatusNotFound, "Không có bài này")
 		return
 	}
+	s.db.Exec(`DELETE FROM listen_progress WHERE user_id = ? AND track_id = ? AND ref = ?`, uid, body.TrackID, ref)
 	if body.Action != "skip" || body.PlayedMs >= 30000 {
 		s.db.Exec(`UPDATE user_tracks SET play_count = play_count + 1, last_played_at = ? WHERE user_id = ? AND track_id = ?`, now, uid, body.TrackID)
 	} else {
 		s.db.Exec(`UPDATE user_tracks SET last_played_at = ? WHERE user_id = ? AND track_id = ?`, now, uid, body.TrackID)
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// handleListenProgress keeps the time listened so far to the song that is still
+// playing; handleListen replaces it once the song ends or is skipped.
+func (s *Server) handleListenProgress(w http.ResponseWriter, r *http.Request) {
+	uid := userOf(r).ID
+	var body struct {
+		TrackID   string `json:"trackId"`
+		PlayedMs  int64  `json:"playedMs"`
+		StartedAt int64  `json:"startedAt"`
+	}
+	if !readJSON(w, r, &body) {
+		return
+	}
+	if body.StartedAt <= 0 {
+		httpError(w, http.StatusBadRequest, "Dữ liệu gửi lên không hợp lệ")
+		return
+	}
+	at := min(body.StartedAt, nowMs())
+	ms := max(0, min(body.PlayedMs, 6*3600*1000))
+	// Not when the listen is already recorded: this request was overtaken by it.
+	if _, err := s.db.Exec(`INSERT INTO listen_progress(user_id, track_id, ref, started_at, played_ms)
+		SELECT user_id, track_id, ?, ?, ? FROM user_tracks u WHERE user_id = ? AND track_id = ?
+		AND NOT EXISTS (SELECT 1 FROM listen_events e WHERE e.user_id = u.user_id AND e.track_id = u.track_id AND e.started_at = ?)
+		ON CONFLICT(user_id, track_id, ref) DO UPDATE SET played_ms = GREATEST(listen_progress.played_ms, excluded.played_ms)`,
+		body.StartedAt, at, ms, uid, body.TrackID, body.StartedAt); err != nil {
+		s.internalError(w, r, err)
+		return
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -212,6 +243,20 @@ func (s *Server) statsFor(uid string, days, tzMin int) (map[string]any, error) {
 				artistCover[tr.Artist] = tr.ID
 			}
 		}
+	}
+	// The song playing now: its minutes count, the play itself not yet.
+	if rows, err := s.db.Query(`SELECT started_at, played_ms FROM listen_progress WHERE user_id = ? AND started_at >= ?`, uid, startDay.UnixMilli()); err == nil {
+		for rows.Next() {
+			var at, ms int64
+			if rows.Scan(&at, &ms) != nil {
+				continue
+			}
+			if idx := int(time.UnixMilli(at).In(loc).Sub(startDay).Hours() / 24); idx >= 0 && idx < days {
+				buckets[idx].Minutes += float64(ms) / 60000
+			}
+			totalMs += ms
+		}
+		rows.Close()
 	}
 	for i := range buckets {
 		buckets[i].Minutes = math.Round(buckets[i].Minutes*10) / 10

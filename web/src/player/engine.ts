@@ -46,7 +46,7 @@ type Slot = {
   ramp?: { from: number; to: number; start: number; dur: number };
 };
 
-type Listen = { trackId: string; startedAt: number; played: number; lastT: number; source: string };
+type Listen = { trackId: string; startedAt: number; played: number; sent: number; lastT: number; source: string };
 
 class Engine {
   private slots: [Slot, Slot];
@@ -138,7 +138,10 @@ class Engine {
         this.applyKaraoke();
       }
     });
-    window.addEventListener("pagehide", () => this.savePosition(true));
+    window.addEventListener("pagehide", () => {
+      this.savePosition(true);
+      this.sendProgress();
+    });
   }
 
   /** Re-read track gains (a background loudness measurement just finished). */
@@ -175,6 +178,26 @@ class Engine {
     let sq = 0;
     for (let i = 0; i < this.wave.length; i++) sq += this.wave[i] * this.wave[i];
     return { bass: b / (hi - lo) / 255, rms: Math.sqrt(sq / this.wave.length) };
+  }
+
+  /**
+   * The spectrum for wave drawings: `out` gets one value (0–1) per band, low to
+   * high notes. False in simple mode.
+   */
+  spectrum(out: Float32Array): boolean {
+    const a = this.analyser;
+    if (!a || !this.freq || !this.ctx) return false;
+    a.getByteFrequencyData(this.freq);
+    const binHz = this.ctx.sampleRate / a.fftSize;
+    const lo = 45, hi = 13_000;
+    for (let i = 0; i < out.length; i++) {
+      const from = Math.floor((lo * Math.pow(hi / lo, i / out.length)) / binHz);
+      const to = Math.max(from + 1, Math.floor((lo * Math.pow(hi / lo, (i + 1) / out.length)) / binHz));
+      let m = 0;
+      for (let k = from; k < to && k < this.freq.length; k++) m = Math.max(m, this.freq[k]);
+      out[i] = m / 255;
+    }
+    return true;
   }
 
   get simpleMode() {
@@ -499,6 +522,7 @@ class Engine {
     el.addEventListener("pause", () => {
       if (!isActive()) return;
       if (!this.crossfading) usePlayback.setState({ isPlaying: false });
+      this.sendProgress();
       this.emitMedia("pause", el);
     });
     el.addEventListener("seeking", () => {
@@ -526,6 +550,7 @@ class Engine {
       const d = t - l.lastT;
       if (d > 0 && d < 2) l.played += d;
       l.lastT = t;
+      if (l.played - l.sent >= 15) this.sendProgress();
     }
     if (performance.now() - this.lastPosSave > 5000) this.savePosition();
 
@@ -766,18 +791,28 @@ class Engine {
 
   private beginListen(entry: QueueEntry) {
     const src = usePlayer.getState().source;
-    this.listen = { trackId: entry.track.id, startedAt: Date.now(), played: 0, lastT: 0, source: src ? `${src.type}:${src.id ?? ""}` : "" };
+    this.listen = { trackId: entry.track.id, startedAt: Date.now(), played: 0, sent: 0, lastT: 0, source: src ? `${src.type}:${src.id ?? ""}` : "" };
+  }
+
+  /** Minutes count while the song plays, not only once it ends. */
+  private sendProgress() {
+    const l = this.listen;
+    if (!l || l.played - l.sent < 1) return;
+    l.sent = l.played;
+    this.sendListen("progress", { trackId: l.trackId, playedMs: Math.round(l.played * 1000), startedAt: l.startedAt });
+  }
+
+  private sendListen(kind: "progress" | "listen", json: object) {
+    api(`/api/events/${kind}`, { method: "POST", keepalive: true, json })
+      .then(() => window.dispatchEvent(new Event("rii:listened"))) // the streak on the home page
+      .catch(() => {});
   }
 
   private logListen(action: "finish" | "skip" | "repeat") {
     const l = this.listen;
     this.listen = null;
     if (!l || l.played < 1) return;
-    api("/api/events/listen", {
-      method: "POST",
-      keepalive: true,
-      json: { trackId: l.trackId, playedMs: Math.round(l.played * 1000), action, source: l.source, startedAt: l.startedAt, hour: new Date(l.startedAt).getHours() },
-    }).catch(() => {});
+    this.sendListen("listen", { trackId: l.trackId, playedMs: Math.round(l.played * 1000), action, source: l.source, startedAt: l.startedAt, hour: new Date(l.startedAt).getHours() });
   }
 
   // ── public controls ──────────────────────────────────────────────────

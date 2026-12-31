@@ -35,6 +35,7 @@ var apiDocs = []apiDoc{
 	{"DELETE", "/api/tokens/{id}", "Tài khoản", "Thu hồi token", "", nil, ``, ``},
 	{"GET", "/api/settings", "Tài khoản", "Cài đặt cá nhân", "", nil, ``, `{"crossfadeSec":4,"normalize":true,"autoplayMode":"free","language":"vi"}`},
 	{"PUT", "/api/settings", "Tài khoản", "Lưu cài đặt cá nhân (gửi một phần cũng được)", "", nil, `{"crossfadeSec":6}`, ``},
+	{"PUT", "/api/settings/translate-key", "Tài khoản", "Lưu khoá API của dịch vụ dịch lời (service: ai | libre); key rỗng = xoá. Khoá được mã hoá và không bao giờ trả về", "", nil, `{"service":"ai","key":"sk-…"}`, ``},
 
 	// library
 	{"GET", "/api/tracks", "Thư viện", "Mọi bài trong thư viện của bạn", "", []string{"sort: added | title | artist | plays"}, ``, `[{"id":"…","title":"…","artist":"…","album":"…","durationMs":215000,"playCount":3,"liked":false,"lang":"vi"}]`},
@@ -42,10 +43,15 @@ var apiDocs = []apiDoc{
 	{"PATCH", "/api/tracks/{id}", "Thư viện", "Sửa tên bài / nghệ sĩ / album", "", nil, `{"title":"…","artist":"…"}`, ``},
 	{"DELETE", "/api/tracks/{id}", "Thư viện", "Bỏ bài khỏi thư viện của bạn", "", nil, ``, ``},
 	{"GET", "/api/tracks/{id}/stream", "Thư viện", "File nhạc (hỗ trợ Range); download=1 để tải về với tên “Nghệ sĩ - Tên bài”", "", nil, ``, ``},
+	{"GET", "/api/tracks/{id}/video", "Thư viện", "MV của bài (BETA) và chỗ khớp với file nhạc: từ mốc at (ms của bài) trở đi, video ở giây của bài + offset. Lần đầu mất vài giây; 404 no_video khi không có", "", nil, ``, `{"videoId":"…","title":"…","sync":[{"at":0,"offset":12340}]}`},
+	{"GET", "/api/tracks/{id}/video/stream", "Thư viện", "Hình của MV, không có tiếng, phát thẳng từ YouTube qua máy chủ, không lưu lại (hỗ trợ Range); h = 480, 720 (mặc định) hoặc 1080", "", []string{"h"}, ``, ``},
 	{"GET", "/api/tracks/{id}/cover", "Thư viện", "Ảnh bìa 720×720 JPEG", "", nil, ``, ``},
 	{"GET", "/api/tracks/{id}/lyrics", "Lời bài hát", "Lời của bạn (của bạn chọn → cộng đồng chọn → tự động)", "", nil, ``, `{"plain":"…","synced":"[00:12.30] …","source":"lrclib","offsetMs":0,"choice":"auto"}`},
 	{"GET", "/api/tracks/{id}/similar", "Thư viện", "Bài nghe giống (đặc trưng âm thanh, phong cách)", "", nil, ``, ``},
 	{"GET", "/api/tracks/{id}/lyrics/candidates", "Lời bài hát", "Tìm lời trên LRCLIB bằng từ khoá của bạn", "", []string{"title", "artist", "q: tìm tự do"}, ``, `{"results":[{"id":123,"title":"…","artist":"…","synced":true,"picks":2,"durationOk":true}]}`},
+	{"GET", "/api/tracks/{id}/lyrics/words", "Lời bài hát", "Mốc thời gian (ms) từng chữ, đo từ giọng hát trong bài (method: voice) hoặc có sẵn trong LRC (lrc). Lần đầu mất vài giây, sau đó lấy từ bộ nhớ đệm", "", nil, ``, `{"method":"voice","offsetMs":0,"lines":[{"t":12300,"text":"Em ơi","words":[{"w":"Em ","s":12310,"e":12690},{"w":"ơi","s":12690,"e":13500}]}]}`},
+	{"GET", "/api/tracks/{id}/lyrics/romaji", "Lời bài hát", "Phiên âm La-tinh của lời tiếng Nhật, mỗi dòng lời một dòng (rỗng nếu dòng không có chữ Nhật)", "", nil, ``, `{"lines":["yoru ni kakeru",""]}`},
+	{"POST", "/api/tracks/{id}/lyrics/translate", "Lời bài hát", "Dịch lời bằng dịch vụ chọn trong cài đặt (player.translateVia), mỗi dòng lời một dòng. Kết quả được lưu lại", "", nil, `{"to":"vi"}`, `{"to":"vi","lines":["Chạy vào màn đêm",""]}`},
 	{"PUT", "/api/tracks/{id}/lyrics", "Lời bài hát", "Chọn lời (lrclibId), dán lời (text), chỉnh lệch (offsetMs) hoặc reset", "", nil, `{"lrclibId":123}`, ``},
 	{"GET", "/api/artists", "Thư viện", "Nghệ sĩ trong thư viện", "", nil, ``, ``},
 	{"GET", "/api/artist", "Thư viện", "Một nghệ sĩ: bài (kể cả góp giọng), album", "", []string{"name"}, ``, ``},
@@ -85,6 +91,7 @@ var apiDocs = []apiDoc{
 
 	// listening & recommendations
 	{"POST", "/api/events/listen", "Nghe & gợi ý", "Ghi một lượt nghe", "", nil, `{"trackId":"…","playedMs":180000,"action":"finish"}`, ``},
+	{"POST", "/api/events/progress", "Nghe & gợi ý", "Số mili giây đã nghe của bài đang phát (gửi lại nhiều lần; startedAt giữ nguyên và dùng lại khi ghi lượt nghe)", "", nil, `{"trackId":"…","playedMs":45000,"startedAt":1767150000000}`, ``},
 	{"GET", "/api/history", "Nghe & gợi ý", "Nghe gần đây", "", []string{"limit"}, ``, ``},
 	{"GET", "/api/stats", "Nghe & gợi ý", "Thống kê nghe", "", []string{"days", "tz: phút lệch UTC (getTimezoneOffset)"}, ``, ``},
 	{"GET", "/api/home", "Nghe & gợi ý", "Trang chủ: tiếp tục nghe, mix, gợi ý", "", nil, ``, ``},

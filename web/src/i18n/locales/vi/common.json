@@ -65,7 +65,9 @@
     "logout": "Đăng xuất",
     "backBtn": "Quay lại",
     "forwardBtn": "Tiếp",
-    "searchPlaceholder": "Tìm bài, nghệ sĩ, album, playlist…  ( / )",
+    "searchPlaceholder": "Tìm bài, nghệ sĩ, album, playlist…",
+    "collapse": "Thu gọn thanh bên",
+    "expand": "Mở rộng thanh bên",
     "mainNav": "Điều hướng chính",
     "sidebar": "Thanh bên",
     "account": "Tài khoản"

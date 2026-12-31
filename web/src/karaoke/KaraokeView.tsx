@@ -1,7 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ArtistLinks } from "@/components/ArtistLinks";
 import { SeekBar, Transport } from "@/components/layout/controls";
-import { activeIndex, parseLRC, type Line } from "@/components/layout/LyricsView";
+import { Under } from "@/components/layout/LyricsView";
+import type { Lyrics } from "@/lib/api";
+import { clockNow } from "@/lyrics/clock";
+import { SungLine } from "@/lyrics/SungLine";
+import { activeIndex, parseLRC, useFxName, useLineWords, useSubLines, type Line, type SubLines } from "@/lyrics/words";
+import { useIdle } from "@/studio/PlayerStudio";
+import { openStudioPanel, useStudio } from "@/studio/state";
 import { NowPlayingSurface } from "@/components/layout/NowPlaying";
 import { IconButton } from "@/components/ui/Button";
 import { Cover } from "@/components/ui/Cover";
@@ -14,30 +20,6 @@ import { KaraokeControls } from "./KaraokeControls";
 import { openKaraoke, setKey, useKaraoke } from "./store";
 import { KaraokeExportButton } from "./video/ExportButton";
 
-const FOLLOW_KEY = "rii-karaoke-follow";
-
-function readFollow(): boolean {
-  try {
-    return localStorage.getItem(FOLLOW_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-type WordToken = { text: string; threshold: number };
-
-function splitWords(raw: string): WordToken[] {
-  const text = raw || "♪";
-  const total = text.length;
-  const tokens: WordToken[] = [];
-  const re = /\S+\s*|\s+/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text)) !== null) {
-    tokens.push({ text: m[0], threshold: m.index / total });
-  }
-  return tokens;
-}
-
 const isTyping = (target: EventTarget | null) => {
   const el = target as HTMLElement | null;
   return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
@@ -48,25 +30,18 @@ export function KaraokeView() {
   const current = usePlayer((s) => s.current);
   const track = current?.track;
   const { data: lyrics, isLoading } = useLyrics(track?.id);
-  const [follow, setFollow] = useState(readFollow);
-
-  const toggleFollow = () => {
-    setFollow((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(FOLLOW_KEY, next ? "1" : "0");
-      } catch {
-        /* private mode */
-      }
-      return next;
-    });
-  };
+  const sub = useSubLines(track?.id, lyrics);
+  const playing = usePlayback((s) => s.isPlaying);
+  const busy = useKaraoke((s) => s.menu);
+  const panel = useStudio((s) => s.panel);
+  // Only the words stay on screen while singing.
+  const hidden = useIdle(3000) && playing && !busy && !panel;
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (document.querySelector('[role="dialog"]')) return; // the dialog closes first
+        if (e.defaultPrevented) return; // a menu or dialog closes first
         e.preventDefault();
         openKaraoke(false);
         return;
@@ -90,13 +65,13 @@ export function KaraokeView() {
   if (!open) return null;
 
   return (
-    <NowPlayingSurface className="fixed inset-0 z-[55] flex flex-col pt-safe pb-safe animate-[fade-in_200ms_ease-out]">
+    <NowPlayingSurface className={`fixed inset-0 z-[55] flex flex-col pt-safe pb-safe ${hidden ? "cursor-none" : ""} ${panel ? "lg:pr-[400px]" : ""} animate-[fade-in_200ms_ease-out]`}>
       {/* Extra darkening layer for high karaoke readability */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-black/35" />
 
       <div role="dialog" aria-modal aria-label={t("karaoke.title")} className="flex min-h-0 flex-1 flex-col">
         {/* Header */}
-        <header className="flex shrink-0 items-center gap-3 px-4 pt-4 md:px-6 md:pt-6">
+        <header className={`flex shrink-0 items-center gap-3 px-4 pt-4 transition-opacity duration-500 md:px-6 md:pt-6 ${hidden ? "pointer-events-none opacity-0" : ""}`}>
           {track ? (
             <>
               <Cover trackId={track.id} hasCover={track.hasCover} size={52} rounded="rounded-control" />
@@ -120,17 +95,7 @@ export function KaraokeView() {
             </div>
           )}
           <div className="flex shrink-0 items-center gap-1">
-            <IconButton
-              icon="lyrics"
-              label={t("karaoke.lyrics.follow")}
-              active={follow}
-              onClick={toggleFollow}
-              className={
-                follow
-                  ? "!text-np-accent bg-np-accent-soft hover:bg-np-accent-soft"
-                  : "!text-np-fg-muted hover:!text-fg hover:bg-white/10"
-              }
-            />
+            <IconButton icon="sparkles" label={t("studio.title")} onClick={() => openStudioPanel()} className="!text-fg hover:bg-white/10" />
             <KaraokeExportButton />
             <IconButton
               icon="close"
@@ -152,7 +117,7 @@ export function KaraokeView() {
               <span className="text-body">{t("player.lyrics.looking")}</span>
             </div>
           ) : lines.length > 0 ? (
-            <SyncedStage lines={lines} offsetSec={offsetSec} follow={follow} />
+            <SyncedStage lines={lines} offsetSec={offsetSec} trackId={track.id} lyrics={lyrics} sub={sub} />
           ) : lyrics?.plain ? (
             <PlainStage text={lyrics.plain} />
           ) : (
@@ -161,7 +126,7 @@ export function KaraokeView() {
         </div>
 
         {/* Bottom controls */}
-        <div className="mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-3 px-4 pb-5 md:px-6 md:pb-6">
+        <div className={`mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-4 px-4 pb-4 transition-opacity duration-500 md:px-6 md:pb-5 ${hidden ? "pointer-events-none opacity-0" : ""}`}>
           <KaraokeControls />
           <div>
             <SeekBar np />
@@ -185,45 +150,27 @@ function EmptyStage({ icon, message }: { icon: "mic" | "lyrics"; message: string
 }
 
 /**
- * Large centered karaoke line (solid accent by default, or optional word-by-word highlight),
- * previous/next context lines, and a 3-2-1 countdown before the first line.
+ * Large centered karaoke line lit word by word with the singer (Settings →
+ * Lyrics), previous / next lines for context, and a 3-2-1 countdown.
  */
-function SyncedStage({ lines, offsetSec, follow }: { lines: Line[]; offsetSec: number; follow: boolean }) {
+function SyncedStage({ lines, offsetSec, trackId, lyrics, sub }: { lines: Line[]; offsetSec: number; trackId: string; lyrics: Lyrics | undefined; sub: SubLines }) {
   const [active, setActive] = useState(() => activeIndex(lines, usePlayback.getState().position + offsetSec));
   const [countdown, setCountdown] = useState<number>(0);
-  const [sungWords, setSungWords] = useState<number>(0);
-  const lineWords = useMemo(() => lines.map((l) => splitWords(l.text)), [lines]);
-
-  // Anchor the latest known playback position so rAF can interpolate smoothly between timeupdate events.
-  const anchorRef = useRef({ pos: usePlayback.getState().position, at: performance.now(), playing: usePlayback.getState().isPlaying });
-
-  useEffect(() => {
-    const sync = (pos: number, playing: boolean) => {
-      anchorRef.current = { pos, at: performance.now(), playing };
-    };
-    const initial = usePlayback.getState();
-    sync(initial.position, initial.isPlaying);
-    const unsub = usePlayback.subscribe((s, prev) => {
-      if (s.position !== prev.position || s.isPlaying !== prev.isPlaying) {
-        sync(s.position, s.isPlaying);
-      }
-    });
-    return unsub;
-  }, []);
+  const fx = useFxName();
+  const wordsOf = useLineWords(trackId, lyrics, lines);
+  const latest = useRef(wordsOf);
+  latest.current = wordsOf;
+  const now = active >= 0 ? wordsOf(active) : [];
+  const stamp = now.length ? `${now.length}:${now[0].s}:${now[now.length - 1].e}` : "";
+  const words = useMemo(() => (active >= 0 ? latest.current(active) : []), [active, stamp, lines]);
 
   useEffect(() => {
     let raf = 0;
     let lastActive = -2;
     let lastCountdown = -1;
-    let lastSung = -1;
 
     const tick = () => {
-      const a = anchorRef.current;
-      const dur = usePlayback.getState().duration;
-      const elapsed = a.playing ? (performance.now() - a.at) / 1000 : 0;
-      const rawPos = a.pos + elapsed;
-      const pos = dur > 0 ? Math.min(rawPos, dur) : rawPos;
-      const at = pos + offsetSec;
+      const at = clockNow() + offsetSec;
 
       const idx = activeIndex(lines, at);
       if (idx !== lastActive) {
@@ -243,30 +190,12 @@ function SyncedStage({ lines, offsetSec, follow }: { lines: Line[]; offsetSec: n
         setCountdown(0);
       }
 
-      if (follow) {
-        let sung = 0;
-        if (idx >= 0) {
-          const start = lines[idx].t;
-          const nextT = idx + 1 < lines.length ? lines[idx + 1].t : Math.max(start + 4, dur + offsetSec);
-          const span = Math.max(0.25, nextT - start);
-          const progress = Math.max(0, Math.min(1, (at - start) / span));
-          const words = lineWords[idx];
-          while (sung < words.length && progress >= words[sung].threshold) {
-            sung++;
-          }
-        }
-        if (sung !== lastSung) {
-          lastSung = sung;
-          setSungWords(sung);
-        }
-      }
-
       raf = requestAnimationFrame(tick);
     };
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [lines, lineWords, offsetSec, follow]);
+  }, [lines, offsetSec]);
 
   const seekTo = (line: Line) => {
     engine.seek(Math.max(0, line.t - offsetSec));
@@ -294,25 +223,16 @@ function SyncedStage({ lines, offsetSec, follow }: { lines: Line[]; offsetSec: n
       {/* Current line (solid accent by default, or word-by-word highlight) or 3-2-1 countdown */}
       <div className="flex min-h-[clamp(4.5rem,12vh,8rem)] items-center justify-center px-2">
         {curLine ? (
-          follow ? (
-            <p key={active} className="text-[clamp(2.2rem,5vw,4rem)] font-bold leading-[1.18] tracking-[-0.02em]">
-              {lineWords[active].map((w, i) => (
-                <span
-                  key={i}
-                  className={`transition-colors duration-[120ms] ${i < sungWords ? "text-np-accent" : "text-fg/35"}`}
-                >
-                  {w.text}
-                </span>
-              ))}
-            </p>
-          ) : (
-            <p
-              key={active}
-              className="text-[clamp(2.2rem,5vw,4rem)] font-bold leading-[1.18] tracking-[-0.02em] text-np-accent"
-            >
-              {curLine.text || "♪"}
-            </p>
-          )
+          <p
+            key={active}
+            className="text-[clamp(2.2rem,5vw,4rem)] font-bold leading-[1.22] tracking-[-0.02em]"
+            style={{ "--lyric-on": "var(--np-accent)", "--lyric-off": "rgb(255 255 255 / 0.5)" } as CSSProperties}
+          >
+            <SungLine words={words} text={curLine.text} fx={fx} offsetSec={offsetSec} />
+            <span className="block text-[0.72em] text-fg/85">
+              <Under sub={sub} i={active} />
+            </span>
+          </p>
         ) : countdown > 0 ? (
           <div className="flex items-center gap-4" role="status" aria-label={t("karaoke.countdown", { n: countdown })}>
             {[1, 2, 3].map((dot) => {

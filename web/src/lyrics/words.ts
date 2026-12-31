@@ -1,0 +1,161 @@
+// When each word of a line lights up: measured from the singer's voice by the
+// server (GET …/lyrics/words), else spread evenly over the line.
+
+import { useQuery } from "@tanstack/react-query";
+import { api, type Lyrics, type LyricFx, type PlayerPrefs, type Settings, type SungWord, type WordTiming } from "@/lib/api";
+import { queryClient, useSaveSettings, useSettings } from "@/lib/queries";
+import { useLite } from "@/lib/lite";
+import { lang } from "@/i18n";
+
+export type Line = { t: number; text: string };
+
+/** Mirrors parseLRCLines on the server: same lines, same order. */
+export function parseLRC(lrc: string): Line[] {
+  const out: Line[] = [];
+  let offset = 0;
+  for (const raw of lrc.split(/\r?\n/)) {
+    const off = raw.match(/^\[offset:\s*([+-]?\d+)\]/i);
+    if (off) offset = parseInt(off[1], 10) / 1000;
+    const stamps = [...raw.matchAll(/\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g)];
+    if (!stamps.length) continue;
+    // <mm:ss.xx> are word times (enhanced LRC), read by the server.
+    const text = raw
+      .replace(/\[[^\]]*\]/g, "")
+      .replace(/<\d{1,3}:\d{2}(?:[.:]\d{1,3})?>/g, "")
+      .trim();
+    for (const m of stamps) {
+      const frac = m[3] ? parseInt(m[3], 10) / Math.pow(10, m[3].length) : 0;
+      out.push({ t: parseInt(m[1], 10) * 60 + parseInt(m[2], 10) + frac - offset, text });
+    }
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
+export function activeIndex(lines: Line[], at: number) {
+  let active = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].t <= at + 0.15) active = i;
+    else break;
+  }
+  return active;
+}
+
+export const LYRIC_FX: LyricFx[] = ["sweep", "glow", "sparkle", "wave", "bounce", "3d", "focus", "none"];
+
+export const DEFAULT_PREFS: PlayerPrefs = {
+  theme: "default",
+  lyrics: "side",
+  fx: "sweep",
+  words: "voice",
+  video: false,
+  romaji: false,
+  translate: false,
+  translateTo: "",
+  translateVia: "mymemory",
+  libreUrl: "",
+  aiBaseUrl: "",
+  aiModel: "",
+  aiKeySet: false,
+  libreKeySet: false,
+};
+
+export function usePlayerPrefs(): PlayerPrefs {
+  const p = useSettings().data?.player;
+  return p ?? DEFAULT_PREFS;
+}
+
+/** Change some of the player settings (saved to the account). */
+export function useSetPrefs() {
+  const save = useSaveSettings();
+  return (p: Partial<PlayerPrefs>) => {
+    const old = queryClient.getQueryData<Settings>(["settings"])?.player ?? DEFAULT_PREFS;
+    save.mutate({ player: { ...old, ...p } });
+  };
+}
+
+/** The effect to draw: the chosen one, or plain highlighting on weak devices. */
+export function useFxName(): LyricFx {
+  const fx = usePlayerPrefs().fx;
+  return useLite((l) => l.active) ? "none" : fx;
+}
+
+export const hasKana = (s: string) => /[\u3040-\u30ff]/.test(s);
+
+const CJK = /[\u3040-\u30ff\u3400-\u9fff]/;
+
+/** Even spread, used until (or instead of) the measured times. */
+export function linearWords(line: Line, end: number): SungWord[] {
+  const parts = line.text.match(/[\u3040-\u30ff\u3400-\u9fff][^\S\r\n]*|[^\s\u3040-\u30ff\u3400-\u9fff]+\s*/g) ?? [];
+  const size = (w: string) => (CJK.test(w) ? 2.5 : w.trim().length + 1);
+  const total = parts.reduce((n, w) => n + size(w), 0);
+  // A long gap after the line is music, not a slow singer.
+  const span = Math.min(end - line.t, Math.max(2, total * 0.16)) * 1000;
+  let at = line.t * 1000;
+  return parts.map((w) => {
+    const s = at;
+    at += (size(w) / total) * span;
+    return { w, s, e: at, even: true };
+  });
+}
+
+/** The measured times of a song, while "follow the singer" is chosen. */
+export function useWordTiming(trackId: string | undefined, lyrics: Lyrics | undefined) {
+  const mode = usePlayerPrefs().words;
+  const synced = lyrics?.synced ?? "";
+  return useQuery({
+    queryKey: ["words", trackId, synced.length, synced.slice(0, 200)],
+    queryFn: () => api<WordTiming>(`/api/tracks/${trackId}/lyrics/words`),
+    enabled: mode === "voice" && !!trackId && !!synced,
+    staleTime: Infinity,
+    retry: 0,
+  });
+}
+
+/** Words of every line on the lyrics' clock, following the user's setting. Empty lists in "line" mode. */
+export function useLineWords(trackId: string | undefined, lyrics: Lyrics | undefined, lines: Line[]): (i: number) => SungWord[] {
+  const mode = usePlayerPrefs().words;
+  const { data } = useWordTiming(trackId, lyrics);
+  return (i) => {
+    if (mode === "line" || !lines[i]?.text) return [];
+    const m = mode === "voice" ? data?.lines[i] : undefined;
+    if (m?.words.length && m.text === lines[i].text) {
+      // The words belong to the audio: a new offset moves the lyrics' clock under them.
+      const d = data!.method === "voice" ? (lyrics?.offsetMs ?? 0) - data!.offsetMs : 0;
+      return d ? m.words.map((w) => ({ w: w.w, s: w.s + d, e: w.e + d })) : m.words;
+    }
+    return linearWords(lines[i], lines[i + 1]?.t ?? lines[i].t + 6);
+  };
+}
+
+export type SubLines = { romaji?: string[]; translation?: string[]; loading: boolean; error: string; retry: () => void; japanese: boolean };
+
+/** Romanised and translated lines, when switched on. */
+export function useSubLines(trackId: string | undefined, lyrics: Lyrics | undefined): SubLines {
+  const p = usePlayerPrefs();
+  const text = lyrics?.synced || lyrics?.plain || "";
+  const japanese = hasKana(text);
+  const key = [trackId, text.length, text.slice(0, 200)];
+  const to = p.translateTo || lang;
+  const romaji = useQuery({
+    queryKey: ["romaji", ...key],
+    queryFn: () => api<{ lines: string[] }>(`/api/tracks/${trackId}/lyrics/romaji`),
+    enabled: p.romaji && japanese && !!trackId,
+    staleTime: Infinity,
+    retry: 0,
+  });
+  const tr = useQuery({
+    queryKey: ["translation", ...key, to, p.translateVia, p.aiModel, p.aiBaseUrl, p.libreUrl, p.aiKeySet, p.libreKeySet],
+    queryFn: () => api<{ lines: string[]; same?: boolean }>(`/api/tracks/${trackId}/lyrics/translate`, { method: "POST", json: { to } }),
+    enabled: p.translate && !!text && !!trackId,
+    staleTime: Infinity,
+    retry: 0,
+  });
+  return {
+    japanese,
+    romaji: p.romaji ? romaji.data?.lines : undefined,
+    translation: p.translate ? tr.data?.lines : undefined,
+    loading: (p.translate && tr.isFetching) || (p.romaji && romaji.isFetching),
+    error: p.translate && tr.error && !tr.isFetching ? (tr.error as Error).message : "",
+    retry: () => void tr.refetch(),
+  };
+}

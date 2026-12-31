@@ -52,6 +52,10 @@ type streamCall struct {
 
 // resolve returns the cached info or runs yt-dlp once for all concurrent callers.
 func (s *Server) streamResolve(ctx context.Context, id string, fresh bool) (*streamInfo, error) {
+	return s.streamResolveAs(ctx, id, fresh, func() (*streamInfo, error) { return s.streamExtract(id) })
+}
+
+func (s *Server) streamResolveAs(ctx context.Context, id string, fresh bool, extract func() (*streamInfo, error)) (*streamInfo, error) {
 	c := &s.streams
 	c.mu.Lock()
 	if c.m == nil {
@@ -74,7 +78,10 @@ func (s *Server) streamResolve(ctx context.Context, id string, fresh bool) (*str
 	c.inflight[id] = call
 	c.mu.Unlock()
 
-	call.info, call.err = s.streamExtract(id)
+	call.info, call.err = extract()
+	if call.err == nil {
+		awaitUpstream(call.info.url)
+	}
 	c.mu.Lock()
 	delete(c.inflight, id)
 	if call.err == nil {

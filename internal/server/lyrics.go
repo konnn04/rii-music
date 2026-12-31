@@ -27,6 +27,8 @@ type Lyrics struct {
 	// Where they come from: auto (found by RiiMusic), mine (this user picked or
 	// pasted them), community (picked by several other users of this server).
 	Choice string `json:"choice"`
+	// Romanised lines that came with Japanese lyrics, by Japanese line (lyricsdouble.go).
+	readings map[string]string
 }
 
 // LRCLib is a client for lrclib.net (open lyrics API, synced LRC by line).
@@ -207,6 +209,14 @@ func (s *Server) communityChoice(uid, tid string) *Lyrics {
 // others picked (when RiiMusic's automatic lookup found nothing or something
 // else), else the automatic result. ok=false: nothing looked up yet.
 func (s *Server) lyricsFor(uid, tid string) (*Lyrics, bool, error) {
+	l, ok, err := s.storedLyrics(uid, tid)
+	if l != nil {
+		l.mergeRomaji()
+	}
+	return l, ok, err
+}
+
+func (s *Server) storedLyrics(uid, tid string) (*Lyrics, bool, error) {
 	c, err := s.userChoice(uid, tid)
 	if err != nil {
 		return nil, false, err

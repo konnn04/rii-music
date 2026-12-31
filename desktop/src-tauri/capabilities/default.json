@@ -4,7 +4,8 @@
   "description": "Default capability for RiiMusic main window and local sidecar origin",
   "windows": [
     "main",
-    "mini"
+    "mini",
+    "taskbar"
   ],
   "remote": {
     "urls": [
@@ -39,6 +40,12 @@
     "allow-check-update",
     "allow-install-update",
     "allow-device-name",
-    "allow-set-language"
+    "allow-set-language",
+    "allow-get-taskbar-player",
+    "allow-set-taskbar-player",
+    "allow-get-taskbar-lyrics",
+    "allow-set-taskbar-lyrics",
+    "allow-frame-state",
+    "allow-frame-cmd"
   ]
 }

@@ -1,0 +1,90 @@
+/* Vinyl: the cover becomes the label of a spinning record; the arm crosses it
+   as the song goes. */
+.rp {
+  background: #17100c;
+  --lyric-on: #ffeeda;
+  --np-fg-muted: #d3b798;
+}
+.rp-backdrop {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -5;
+  background:
+    radial-gradient(70% 60% at 28% 42%, rgb(255 178 102 / 0.24), transparent 70%),
+    repeating-linear-gradient(92deg, rgb(255 210 160 / 0.035) 0 2px, transparent 2px 9px, rgb(0 0 0 / 0.12) 9px 11px, transparent 11px 23px),
+    linear-gradient(180deg, rgb(58 34 21 / 0.78), rgb(18 11 8 / 0.94));
+}
+.rp-disc {
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 18%, rgb(0 0 0 / 0.65) 18.5% 19.5%, transparent 20%),
+    repeating-radial-gradient(circle, #14110f 0 1.5px, #221d1a 1.5px 3px, #100d0c 3px 4.5px);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.7), inset 0 0 0 3px #0a0807, inset 0 0 0 5px rgb(255 255 255 / 0.05);
+  animation: vinyl-spin 3.6s steps(130) infinite;
+}
+.rp:not([data-playing]) .rp-disc { animation-play-state: paused; }
+.rp-cover {
+  inset: 30%;
+  width: 40%;
+  height: 40%;
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px #0d0a08, 0 0 0 6px rgb(255 255 255 / 0.12);
+}
+/* Spindle hole */
+.rp-disc::after {
+  content: "";
+  position: absolute;
+  inset: 48.6%;
+  border-radius: 50%;
+  background: #e9dcc9;
+  box-shadow: 0 0 0 3px #0d0a08;
+}
+/* Light on the grooves: stays still while the record turns */
+.rp-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 20deg, transparent 0 8%, rgb(255 255 255 / 0.13) 13%, transparent 19% 50%, transparent 58%, rgb(255 255 255 / 0.1) 63%, transparent 69%);
+  mask: radial-gradient(circle, transparent 0 21%, #000 21.5%);
+  pointer-events: none;
+}
+.rp-arm {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  right: -7%;
+  top: -5%;
+  width: 5%;
+  height: 72%;
+  transform-origin: 50% 7%;
+  transform: rotate(calc(17deg + var(--progress, 0) * 19deg));
+  transition: transform 900ms ease;
+}
+.rp:not([data-playing]) .rp-arm { transform: rotate(3deg); }
+.rp-arm::before {
+  content: "";
+  position: absolute;
+  left: 42%;
+  top: 7%;
+  width: 16%;
+  height: 84%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #8d8478, #f3ece1 45%, #7b7266);
+  box-shadow: 6px 10px 14px rgb(0 0 0 / 0.5);
+}
+.rp-arm::after {
+  content: "";
+  position: absolute;
+  left: -40%;
+  top: 0;
+  width: 180%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #fff8ec, #a99c8a 45%, #4d443a);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.55);
+}
+.rp-title { font-family: Cambria, "Palatino Linotype", ui-serif, "Noto Serif", "Times New Roman", serif; font-weight: 600; letter-spacing: 0; }
+.rp-lyrics .rp-line { font-family: Cambria, "Palatino Linotype", ui-serif, "Noto Serif", "Times New Roman", serif; font-weight: 600; letter-spacing: 0; }
+@keyframes vinyl-spin { to { transform: rotate(360deg); } }

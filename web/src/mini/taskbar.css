@@ -1,0 +1,156 @@
+/* The song on the Windows taskbar (TaskbarCard.tsx). data-bar="light" on the
+   root element: a light taskbar, set by desktop/src-tauri/src/taskbar.rs. */
+.tb {
+  --ink: 255 255 255;
+  --wave: #8b9bff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100dvh;
+  padding: 0 8px 0 6px;
+  overflow: hidden;
+  border-radius: 6px;
+  color: rgb(var(--ink));
+  user-select: none;
+  transition: background-color 120ms;
+}
+[data-bar="light"] .tb {
+  --ink: 20 20 24;
+  --wave: #4b57d6;
+}
+.tb:hover {
+  background: rgb(var(--ink) / 0.08);
+}
+.tb-song {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+}
+.tb-cover {
+  height: min(32px, 100dvh - 8px);
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  border-radius: 5px;
+  object-fit: cover;
+}
+.tb-text {
+  min-width: 0;
+  flex: 1;
+  animation: tb-in 260ms ease-out;
+}
+@keyframes tb-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+.tb-title,
+.tb-artist {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  /* Fades out instead of "…" */
+  mask-image: linear-gradient(to right, #000 calc(100% - 14px), transparent);
+}
+.tb-title {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.tb-artist {
+  font-size: 11px;
+  line-height: 14px;
+  color: rgb(var(--ink) / 0.66);
+}
+/* The lyrics give way to the song's name and the buttons on hover. A long line
+   takes both rows and pushes the song's name out. */
+.tb-lyric {
+  display: none;
+  min-width: 0;
+  max-height: 32px;
+  flex: 1;
+  overflow: hidden;
+}
+.tb[data-line]:not(:hover) .tb-lyric {
+  display: block;
+}
+.tb[data-line]:not(:hover) .tb-text {
+  display: none;
+}
+.tb-line {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 16px;
+  text-wrap: balance;
+  animation: tb-in 260ms ease-out;
+}
+.tb-end {
+  display: grid;
+  flex-shrink: 0;
+  align-items: center;
+  justify-items: end;
+}
+.tb-bars {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+}
+.tb-bars i {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--wave);
+  transform: scaleY(0.18);
+  transition: transform 90ms linear;
+}
+.tb-bars:not([data-live]) i {
+  transition-duration: 300ms;
+}
+.tb[data-playing] .tb-bars:not([data-live]) i {
+  animation: tb-sway 1s ease-in-out infinite alternate;
+}
+.tb-bars i:nth-child(2) { animation-delay: -0.7s !important; }
+.tb-bars i:nth-child(3) { animation-delay: -0.3s !important; }
+.tb-bars i:nth-child(4) { animation-delay: -1.1s !important; }
+.tb-bars i:nth-child(5) { animation-delay: -0.5s !important; }
+@keyframes tb-sway {
+  from { transform: scaleY(0.2); }
+  to { transform: scaleY(0.85); }
+}
+.tb:not([data-playing]) .tb-bars {
+  opacity: 0.45;
+}
+.tb-buttons {
+  display: none;
+}
+.tb:hover .tb-bars {
+  display: none;
+}
+.tb:hover .tb-buttons {
+  display: flex;
+}
+.tb-buttons button {
+  display: flex;
+  width: 26px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  color: rgb(var(--ink) / 0.85);
+}
+.tb-buttons button:hover {
+  background: rgb(var(--ink) / 0.12);
+  color: rgb(var(--ink));
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb-text,
+  .tb-line,
+  .tb[data-playing] .tb-bars i {
+    animation: none;
+  }
+}

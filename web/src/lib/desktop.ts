@@ -1,9 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { api, coverUrl, type Settings } from "@/lib/api";
+import { api, coverUrl, type Lyrics, type Settings } from "@/lib/api";
 import { queryClient } from "@/lib/queries";
 import { ctl, viewNow } from "@/player/view";
 import { useRemote } from "@/player/sync";
 import { usePlayback, usePlayer } from "@/player/store";
+import { engine } from "@/player/engine";
+import { clockNow } from "@/lyrics/clock";
+import { parseLRC, type Line } from "@/lyrics/words";
+import { sendBars } from "@/mini/bars";
+import { sendLine, type Sung } from "@/mini/line";
 import { notify, toast } from "@/components/ui/Toast";
 import { t, lang } from "@/i18n";
 
@@ -78,6 +83,56 @@ export function useAppMode(): AppMode {
   });
   const m = data?.mode;
   return m === "local" || m === "client" ? m : "server";
+}
+
+export type TaskbarPlace = "off" | "left" | "right";
+
+/** Where the taskbar shows the current song; null when this app can't. */
+export async function getTaskbarPlayer(): Promise<TaskbarPlace | null> {
+  try {
+    return (await window.__TAURI__?.core?.invoke<TaskbarPlace | null>("get_taskbar_player")) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function setTaskbarPlayer(place: TaskbarPlace): Promise<void> {
+  await window.__TAURI__?.core?.invoke("set_taskbar_player", { place });
+  resendNowPlaying();
+  window.setTimeout(resendNowPlaying, 1500); // after its page has loaded
+}
+
+let taskbarLyrics = false;
+
+/** Whether that card shows the line being sung; null when this app can't. */
+export async function getTaskbarLyrics(): Promise<boolean | null> {
+  try {
+    return (await window.__TAURI__?.core?.invoke<boolean>("get_taskbar_lyrics")) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function setTaskbarLyrics(on: boolean): Promise<void> {
+  await window.__TAURI__?.core?.invoke("set_taskbar_lyrics", { on });
+  taskbarLyrics = on;
+}
+
+let parsed: { synced: string; lines: Line[] } = { synced: "", lines: [] };
+
+function sungNow(): Sung {
+  const { track, playing } = viewNow();
+  if (!taskbarLyrics || !track) return null;
+  const key = ["lyrics", track.id];
+  const data = queryClient.getQueryData<Lyrics>(key);
+  if (!data) {
+    // Once a song: a failed lookup is tried again when its lyrics are opened.
+    if (!queryClient.getQueryState(key)) void queryClient.prefetchQuery({ queryKey: key, queryFn: () => api<Lyrics>(`/api/tracks/${track.id}/lyrics`), staleTime: Infinity, retry: 1 });
+    return null;
+  }
+  if (!data.synced) return null;
+  if (parsed.synced !== data.synced) parsed = { synced: data.synced, lines: parseLRC(data.synced) };
+  return { lines: parsed.lines, pos: clockNow() + (data.offsetMs ?? 0) / 1000, playing };
 }
 
 let initialized = false;
@@ -188,6 +243,9 @@ export function initDesktop(): void {
   }, 15_000);
 
   startDiscord();
+  sendBars((out) => usePlayback.getState().isPlaying && engine.spectrum(out)); // the wave on the taskbar
+  void getTaskbarLyrics().then((on) => (taskbarLyrics = !!on));
+  sendLine(sungNow);
   // Tray menu and taskbar buttons in the app's language (the page reloads on a change).
   window.__TAURI__?.core?.invoke("set_language", { lang }).catch(() => {});
 

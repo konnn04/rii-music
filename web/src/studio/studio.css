@@ -142,6 +142,59 @@
     will-change: opacity;
   }
 }
+/* The group of buttons: one and the close button, the rest on hover. */
+@layer components {
+  .rp-tools-more,
+  .rp-tools-thumb {
+    display: grid;
+    transition: grid-template-columns 280ms var(--ease-out), opacity 180ms, visibility 280ms;
+  }
+  .rp-tools-thumb {
+    grid-template-columns: 1fr;
+  }
+  .rp-tools-thumb > * {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .rp-tools-more {
+    grid-template-columns: 0fr;
+    opacity: 0;
+    visibility: hidden;
+  }
+  .rp-tools:is([data-open], :has(:focus-visible), :has([aria-haspopup][data-state="open"])) .rp-tools-more {
+    grid-template-columns: 1fr;
+    opacity: 1;
+    visibility: visible;
+  }
+  .rp-tools:is([data-open], :has(:focus-visible), :has([aria-haspopup][data-state="open"])) .rp-tools-thumb {
+    grid-template-columns: 0fr;
+    opacity: 0;
+  }
+  @media (hover: hover) {
+    .rp-tools:hover .rp-tools-more {
+      grid-template-columns: 1fr;
+      opacity: 1;
+      visibility: visible;
+    }
+    .rp-tools:hover .rp-tools-thumb {
+      grid-template-columns: 0fr;
+      opacity: 0;
+    }
+  }
+  /* The player's parts come in one after the other. */
+  .rp:not(.rp-mobile) :is(.rp-visual, .rp-info, .rp-lyrics, .rp-controls) {
+    animation: rp-in 620ms var(--ease-out) backwards;
+  }
+  .rp:not(.rp-mobile) .rp-info { animation-delay: 110ms; }
+  .rp:not(.rp-mobile) .rp-lyrics { animation-delay: 180ms; }
+  .rp:not(.rp-mobile) .rp-controls { animation-delay: 260ms; }
+  @media (prefers-reduced-motion: reduce) {
+    .rp:not(.rp-mobile) :is(.rp-visual, .rp-info, .rp-lyrics, .rp-controls) { animation: none; }
+  }
+}
+@keyframes rp-in {
+  from { opacity: 0; transform: translateY(26px) scale(0.98); }
+}
 @keyframes rp-spin {
   to { transform: rotate(360deg); }
 }
@@ -245,7 +298,12 @@
     font-size: clamp(1.2rem, 2.2vw, 2.1rem);
     font-weight: 600;
     line-height: 1.3;
-    text-shadow: 0 1px 3px rgb(0 0 0 / 0.9), 0 2px 18px rgb(0 0 0 / 0.7);
+    /* Over a picture, whatever the theme's colours. Not a text-shadow: it would
+       be drawn over the light that runs through see-through letters. */
+    color: #fff;
+    --lyric-on: #fff;
+    --lyric-off: rgb(255 255 255 / 0.55);
+    filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.9)) drop-shadow(0 2px 8px rgb(0 0 0 / 0.6));
   }
   .rp[data-video-full] > .np-backdrop {
     display: none;

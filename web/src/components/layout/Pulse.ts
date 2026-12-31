@@ -4,15 +4,18 @@
 //
 // The loop writes two numbers as CSS variables on the elements marked
 // [data-beat] inside the surface (not the whole subtree, to keep style
-// recalculation cheap): --beat (0–1, fast attack, quick release) and
-// --energy (0–1, slow).
+// recalculation cheap): --beat (0–1, fast attack, quick release),
+// --energy (0–1, slow) and --clock (seconds, running while a song plays: themes
+// move large things with it, in step with the rest).
 
 import { useEffect, type RefObject } from "react";
 import { engine } from "@/player/engine";
 import { usePlayback } from "@/player/store";
+import { onTick } from "@/lib/tick";
+import { viewNow } from "@/player/view";
 import type { BackdropHandle } from "./Backdrop";
 
-export function usePulse(root: RefObject<HTMLElement | null>, enabled: boolean, backdrop: RefObject<BackdropHandle | null>) {
+export function usePulse(root: RefObject<HTMLElement | null>, enabled: boolean, music: boolean, backdrop: RefObject<BackdropHandle | null>) {
   useEffect(() => {
     const el = root.current;
     if (!enabled || !el) return;
@@ -20,16 +23,17 @@ export function usePulse(root: RefObject<HTMLElement | null>, enabled: boolean, 
     let targets: HTMLElement[] = [];
     let lastScan = 0;
     let raf = 0;
+    let clock = 0;
     let beat = 0, energy = 0, bassAvg = 0.3, lastT = performance.now();
 
     let sent = "";
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      if (now - lastT < 26) return; // 30-odd a second looks the same and spares the graphics chip
+      if (!onTick(now)) return;
       const dt = Math.min(0.1, (now - lastT) / 1000);
       lastT = now;
       const k = dt * 60; // per-frame constants are tuned for 60 fps
-      const lv = usePlayback.getState().isPlaying ? engine.levels() : null;
+      const lv = music && usePlayback.getState().isPlaying ? engine.levels() : null;
       if (lv) {
         // Loudness in dB: about -40 dBFS (quiet intro) → 0, -12 dBFS (loud chorus) → 1.
         const db = 20 * Math.log10(Math.max(lv.rms, 1e-5));
@@ -50,13 +54,16 @@ export function usePulse(root: RefObject<HTMLElement | null>, enabled: boolean, 
         targets = Array.from(el.querySelectorAll<HTMLElement>("[data-beat]"));
         lastScan = now;
       }
+      if (!reduced && viewNow().playing) clock += dt;
+      const cs = clock.toFixed(3);
       // At rest: nothing to redraw.
-      if (!scan && sent === bs + es) return;
-      backdrop.current?.draw(b, energy);
-      sent = bs + es;
+      if (!scan && sent === bs + es + cs) return;
+      if (!sent.startsWith(bs + es)) backdrop.current?.draw(b, energy);
+      sent = bs + es + cs;
       for (const t of targets) {
         t.style.setProperty("--beat", bs);
         t.style.setProperty("--energy", es);
+        t.style.setProperty("--clock", cs);
       }
     };
     raf = requestAnimationFrame(frame);
@@ -66,7 +73,8 @@ export function usePulse(root: RefObject<HTMLElement | null>, enabled: boolean, 
       for (const t of el.querySelectorAll<HTMLElement>("[data-beat]")) {
         t.style.removeProperty("--beat");
         t.style.removeProperty("--energy");
+        t.style.removeProperty("--clock");
       }
     };
-  }, [root, enabled, backdrop]);
+  }, [root, enabled, music, backdrop]);
 }

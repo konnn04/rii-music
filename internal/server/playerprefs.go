@@ -22,6 +22,8 @@ type PlayerPrefs struct {
 	Fx     string `json:"fx"`     // lyric effect (lyricFxNames)
 	Words  string `json:"words"`  // voice (follows the singer) | linear | line
 	Video  bool   `json:"video"`  // BETA: stream the music video next to the lyrics
+	// Highest picture height to ask for (videoHeights).
+	VideoHeight int `json:"videoHeight"`
 	// Romanised Japanese and translation under each line.
 	Romaji       bool   `json:"romaji"`
 	Translate    bool   `json:"translate"`
@@ -54,7 +56,7 @@ var (
 )
 
 func defaultPlayerPrefs() PlayerPrefs {
-	return PlayerPrefs{Theme: "default", Lyrics: "side", Fx: "sweep", Words: "voice", TranslateVia: "mymemory"}
+	return PlayerPrefs{Theme: "default", Lyrics: "side", Fx: "sweep", Words: "voice", VideoHeight: defaultVideoHeight, TranslateVia: "mymemory"}
 }
 
 func oneOf(v, def string, allowed ...string) string {
@@ -92,6 +94,7 @@ func (p *PlayerPrefs) sanitize(themes []PlayerTheme) {
 		p.Fx = "sweep"
 	}
 	p.Words = oneOf(p.Words, "voice", "voice", "linear", "line")
+	p.VideoHeight = videoHeight(p.VideoHeight)
 	p.TranslateVia = oneOf(p.TranslateVia, "mymemory", "mymemory", "libre", "ai")
 	if p.TranslateTo != "" && !langCodeRe.MatchString(p.TranslateTo) {
 		p.TranslateTo = ""

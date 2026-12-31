@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { api, coverUrl, type Lyrics, type Settings } from "@/lib/api";
+import { api, coverUrl, type Lyrics, type Settings, type SungWord } from "@/lib/api";
 import { queryClient } from "@/lib/queries";
 import { ctl, viewNow } from "@/player/view";
 import { useRemote } from "@/player/sync";
 import { usePlayback, usePlayer } from "@/player/store";
 import { engine } from "@/player/engine";
 import { clockNow } from "@/lyrics/clock";
-import { parseLRC, type Line } from "@/lyrics/words";
+import { activeIndex, fxNow, lineWordsNow, parseLRC, type Line } from "@/lyrics/words";
 import { sendBars } from "@/mini/bars";
 import { sendLine, type Sung } from "@/mini/line";
 import { notify, toast } from "@/components/ui/Toast";
@@ -118,6 +118,22 @@ export async function setTaskbarLyrics(on: boolean): Promise<void> {
   taskbarLyrics = on;
 }
 
+let taskbarWave = true;
+
+/** Whether it shows the little wave; null when this app can't switch it. */
+export async function getTaskbarWave(): Promise<boolean | null> {
+  try {
+    return (await window.__TAURI__?.core?.invoke<boolean>("get_taskbar_wave")) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function setTaskbarWave(on: boolean): Promise<void> {
+  await window.__TAURI__?.core?.invoke("set_taskbar_wave", { on });
+  taskbarWave = on;
+}
+
 let parsed: { synced: string; lines: Line[] } = { synced: "", lines: [] };
 
 function sungNow(): Sung {
@@ -132,7 +148,11 @@ function sungNow(): Sung {
   }
   if (!data.synced) return null;
   if (parsed.synced !== data.synced) parsed = { synced: data.synced, lines: parseLRC(data.synced) };
-  return { lines: parsed.lines, pos: clockNow() + (data.offsetMs ?? 0) / 1000, playing };
+  const pos = clockNow() + (data.offsetMs ?? 0) / 1000;
+  const words: Record<number, SungWord[]> = {};
+  const i = Math.max(0, activeIndex(parsed.lines, pos));
+  for (let k = i; k < Math.min(i + 3, parsed.lines.length); k++) words[k] = lineWordsNow(track.id, data, parsed.lines, k);
+  return { lines: parsed.lines, words, fx: fxNow(), pos, playing };
 }
 
 let initialized = false;
@@ -227,6 +247,14 @@ export function initDesktop(): void {
   if (initialized || !isDesktop()) return;
   initialized = true;
 
+  // The web view's own menu ("Save image as") has no place in an app; it stays
+  // where there is text to copy or paste.
+  window.addEventListener("contextmenu", (e) => {
+    const el = e.target as Element | null;
+    if (e.defaultPrevented || el?.closest?.("input, textarea, [contenteditable]") || getSelection()?.toString()) return;
+    e.preventDefault();
+  });
+
   // Once per launch, a little after start: tell about a new version.
   window.setTimeout(() => {
     checkDesktopUpdate()
@@ -243,9 +271,10 @@ export function initDesktop(): void {
   }, 15_000);
 
   startDiscord();
-  sendBars((out) => usePlayback.getState().isPlaying && engine.spectrum(out)); // the wave on the taskbar
+  sendBars((out) => taskbarWave && usePlayback.getState().isPlaying && engine.spectrum(out)); // the wave on the taskbar
   void getTaskbarLyrics().then((on) => (taskbarLyrics = !!on));
-  sendLine(sungNow);
+  void getTaskbarWave().then((on) => (taskbarWave = on ?? true));
+  sendLine(() => ({ sung: sungNow(), wave: taskbarWave }));
   // Tray menu and taskbar buttons in the app's language (the page reloads on a change).
   window.__TAURI__?.core?.invoke("set_language", { lang }).catch(() => {});
 

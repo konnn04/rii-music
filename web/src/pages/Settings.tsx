@@ -28,12 +28,13 @@ import { useIsMobile } from "@/lib/useMedia";
 import { UI_SCALES, getUiScale, setUiScale } from "@/lib/uiScale";
 import { undoDislike, useDisliked } from "@/lib/dislike";
 import { setLiteMode, useLite, type LiteMode } from "@/lib/lite";
-import { getDesktopAutostart, isDesktop, openDesktopPath, pickDesktopFolder, setDesktopAutostart, getTaskbarPlayer, setTaskbarPlayer, getTaskbarLyrics, setTaskbarLyrics, type TaskbarPlace, useAppMode, checkDesktopUpdate, installDesktopUpdate, type DesktopUpdate } from "@/lib/desktop";
+import { getDesktopAutostart, isDesktop, openDesktopPath, pickDesktopFolder, setDesktopAutostart, getTaskbarPlayer, setTaskbarPlayer, getTaskbarLyrics, setTaskbarLyrics, getTaskbarWave, setTaskbarWave, type TaskbarPlace, useAppMode, checkDesktopUpdate, installDesktopUpdate, type DesktopUpdate } from "@/lib/desktop";
 import { browserDeviceName, customDeviceName, deviceName, setCustomDeviceName } from "@/player/sync";
 import { clearInstrumentals } from "@/karaoke/separate";
 import { setKaraokeModel, useKaraoke } from "@/karaoke/store";
 import { ModelPicker } from "@/karaoke/ModelPicker";
 
+import { VideoQuality } from "@/studio/VideoQuality";
 export type SettingsTab = "general" | "playback" | "look" | "lyrics" | "library" | "desktop" | "connect" | "data" | "about";
 const SETTINGS_TABS: readonly { id: SettingsTab; icon: IconName }[] = [
   { id: "general", icon: "users" },
@@ -782,9 +783,11 @@ function UpdateRow() {
 function TaskbarRow() {
   const [place, setPlace] = useState<TaskbarPlace | null>(null);
   const [lyrics, setLyrics] = useState<boolean | null>(null);
+  const [wave, setWave] = useState<boolean | null>(null);
   useEffect(() => {
     void getTaskbarPlayer().then(setPlace);
     void getTaskbarLyrics().then(setLyrics);
+    void getTaskbarWave().then(setWave);
   }, []);
   if (!place) return null; // not Windows, or an older app
   return (
@@ -817,6 +820,20 @@ function TaskbarRow() {
             setLyrics(on);
             void setTaskbarLyrics(on).catch((e: unknown) => {
               setLyrics(!on);
+              toast(String((e as Error)?.message ?? e), "error");
+            });
+          }}
+        />
+      )}
+      {place !== "off" && wave !== null && (
+        <Toggle
+          label={t("settings.desktop.taskbarWave")}
+          hint={t("settings.desktop.taskbarWaveHint")}
+          on={wave}
+          set={(on) => {
+            setWave(on);
+            void setTaskbarWave(on).catch((e: unknown) => {
+              setWave(!on);
               toast(String((e as Error)?.message ?? e), "error");
             });
           }}
@@ -975,5 +992,10 @@ function DesktopSettings() {
 function VideoToggle() {
   const p = usePlayerPrefs();
   const set = useSetPrefs();
-  return <Toggle label={t("studio.video.title")} badge="BETA" hint={t("studio.video.hint")} on={p.video} set={(video) => set({ video })} />;
+  return (
+    <>
+      <Toggle label={t("studio.video.title")} badge="BETA" hint={t("studio.video.hint")} on={p.video} set={(video) => set({ video })} />
+      {p.video && <VideoQuality />}
+    </>
+  );
 }

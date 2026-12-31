@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, type Lyrics } from "@/lib/api";
 import { queryClient, useLyrics } from "@/lib/queries";
 import { useViewTime, useViewTrack, ctl } from "@/player/view";
-import { activeIndex, parseLRC, useFxName, useLineWords, usePlayerPrefs, useSetPrefs, useSubLines, type SubLines } from "@/lyrics/words";
+import { activeIndex, parseLRC, useFxName, useActiveWords, usePlayerPrefs, useSetPrefs, useSubLines, type SubLines } from "@/lyrics/words";
 import { SungLine } from "@/lyrics/SungLine";
 import { openStudioPanel, useStudio } from "@/studio/state";
 import { fmtTime } from "@/lib/format";
@@ -24,6 +24,26 @@ export function useLyricLine(): string | null {
   if (!lines.length) return null;
   const i = activeIndex(lines, position + (data?.offsetMs ?? 0) / 1000);
   return i >= 0 ? lines[i].text || "♪" : null;
+}
+
+/** One line over the full-size video, sung word by word like the lyrics beside the artwork. */
+export function VideoCaption() {
+  const track = useViewTrack();
+  const { data } = useLyrics(track?.id);
+  const sub = useSubLines(track?.id, data);
+  const lines = useMemo(() => (data?.synced ? parseLRC(data.synced) : []), [data?.synced]);
+  const { position } = useViewTime();
+  const offsetSec = (data?.offsetMs ?? 0) / 1000;
+  const i = activeIndex(lines, position + offsetSec);
+  const words = useActiveWords(track?.id, data, lines, i);
+  const fx = useFxName();
+  if (!lines[i]?.text) return null;
+  return (
+    <p className="rp-caption" key={i}>
+      <SungLine words={words} text={lines[i].text} fx={fx} offsetSec={offsetSec} />
+      <Under sub={sub} i={i} />
+    </p>
+  );
 }
 
 type Tab = "offset" | "search" | "paste";
@@ -186,13 +206,7 @@ function Synced({ trackId, lyrics, size, sub }: { trackId: string; lyrics: Lyric
   const userScrollUntil = useRef(0);
   const active = activeIndex(lines, position + offsetSec);
   const fx = useFxName();
-  const wordsOf = useLineWords(trackId, lyrics, lines);
-  // Same array while the line lasts: SungLine keeps its elements.
-  const all = useRef(wordsOf);
-  all.current = wordsOf;
-  const probe = active >= 0 ? wordsOf(active) : [];
-  const stamp = probe.length ? `${probe.length}:${probe[0].s}:${probe[probe.length - 1].e}` : "";
-  const words = useMemo(() => (active >= 0 ? all.current(active) : []), [active, stamp, lines]);
+  const words = useActiveWords(trackId, lyrics, lines, active);
 
   useEffect(() => {
     if (Date.now() < userScrollUntil.current) return;

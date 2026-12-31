@@ -257,6 +257,7 @@ fn save_setup(app: AppHandle, mut config: DesktopConfig) -> Result<(), String> {
     if let Ok(cur) = app.state::<AppState>().config.lock() {
         config.taskbar_player = cur.taskbar_player.clone();
         config.taskbar_lyrics = cur.taskbar_lyrics;
+        config.taskbar_wave = cur.taskbar_wave;
     }
     config::save_config(&app, &config)?;
     apply_autostart(&app, config.autostart);
@@ -367,6 +368,21 @@ async fn set_taskbar_lyrics(app: AppHandle, on: bool) -> Result<(), String> {
     // taskbar.rs reads it as it follows the taskbar.
     if let Ok(mut cfg) = app.state::<AppState>().config.lock() {
         cfg.taskbar_lyrics = on;
+        config::save_config(&app, &cfg)?;
+    }
+    Ok(())
+}
+
+/// Does the card on the taskbar show the little wave?
+#[tauri::command]
+async fn get_taskbar_wave(app: AppHandle) -> bool {
+    app.state::<AppState>().config.lock().map(|c| c.taskbar_wave).unwrap_or(true)
+}
+
+#[tauri::command]
+async fn set_taskbar_wave(app: AppHandle, on: bool) -> Result<(), String> {
+    if let Ok(mut cfg) = app.state::<AppState>().config.lock() {
+        cfg.taskbar_wave = on;
         config::save_config(&app, &cfg)?;
     }
     Ok(())
@@ -576,6 +592,8 @@ pub fn run() {
             set_taskbar_player,
             get_taskbar_lyrics,
             set_taskbar_lyrics,
+            get_taskbar_wave,
+            set_taskbar_wave,
             frame::frame_state,
             frame::frame_cmd
         ])

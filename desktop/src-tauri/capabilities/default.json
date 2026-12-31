@@ -45,6 +45,8 @@
     "allow-set-taskbar-player",
     "allow-get-taskbar-lyrics",
     "allow-set-taskbar-lyrics",
+    "allow-get-taskbar-wave",
+    "allow-set-taskbar-wave",
     "allow-frame-state",
     "allow-frame-cmd"
   ]

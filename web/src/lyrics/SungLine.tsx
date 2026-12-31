@@ -1,5 +1,6 @@
 import { Fragment, memo, useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
 import type { LyricFx, SungWord } from "@/lib/api";
+import { onTick } from "@/lib/tick";
 import { clockNow } from "./clock";
 import "./fx.css";
 
@@ -14,7 +15,7 @@ const segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.
  * data-s (next | now | past), written each frame without React; fx.css turns
  * them into the chosen effect.
  */
-export const SungLine = memo(function SungLine({ words, text, fx, offsetSec }: { words: SungWord[]; text: string; fx: LyricFx; offsetSec: number }) {
+export const SungLine = memo(function SungLine({ words, text, fx, offsetSec, clock = clockNow }: { words: SungWord[]; text: string; fx: LyricFx; offsetSec: number; clock?: () => number }) {
   const root = useRef<HTMLSpanElement>(null);
   const letters = LETTER_FX.has(fx) && SAFE.test(text);
   // Measured words flash on as the voice comes in and settle while it holds the
@@ -26,13 +27,10 @@ export const SungLine = memo(function SungLine({ words, text, fx, offsetSec }: {
     if (!els.length) return;
     const last = els.map(() => -1);
     let raf = 0;
-    let drawn = -1e9;
-    const frame = () => {
+    const frame = (now?: number) => {
       raf = requestAnimationFrame(frame);
-      const now = performance.now();
-      if (now - drawn < 13) return; // 60–75 a second is enough on faster screens
-      drawn = now;
-      const at = (clockNow() + offsetSec) * 1000;
+      if (now !== undefined && !onTick(now)) return;
+      const at = (clock() + offsetSec) * 1000;
       for (let i = 0; i < els.length; i++) {
         const w = words[i];
         const x = at <= w.s ? 0 : at >= w.e ? 1 : (at - w.s) / Math.max(1, w.e - w.s);
@@ -46,7 +44,7 @@ export const SungLine = memo(function SungLine({ words, text, fx, offsetSec }: {
     };
     frame();
     return () => cancelAnimationFrame(raf);
-  }, [words, offsetSec, letters, sung]);
+  }, [words, offsetSec, letters, sung, clock]);
 
   const body = useMemo(
     () =>

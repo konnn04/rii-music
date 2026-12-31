@@ -5,7 +5,7 @@
 - Play, seek, shuffle, repeat; crossfade, gapless playback within an album, loudness normalisation between songs.
 - Drag-and-drop queue, "play next", save the queue as a playlist. The queue separates what you picked from autoplay suggestions.
 - Synced lyrics from LRCLIB, with offset adjustment, picking another version or pasting your own.
-- **Full player** (key `L`): artwork, song, lyrics and controls, with lyrics beside the artwork or filling the screen. Everything but the song fades out after 3 seconds without moving the mouse. Six looks, plus your own CSS ([themes.md](themes.md)), saved to the account.
+- **Full player** (key `L`): artwork, song, lyrics and controls, with lyrics beside the artwork or filling the screen. Everything but the song fades out after 3 seconds without moving the mouse. Nine looks, plus your own CSS ([themes.md](themes.md)), saved to the account.
 - **Lyric effects**: sweep, glow, sparkle, wave, bounce, 3D, focus or plain. Words light up **with the voice** (the server listens to the song once and estimates when each word is sung; dense music or backing vocals can throw it off), evenly, or a whole line at a time.
 - **Translated lyrics** under each line, by MyMemory (free, daily limit), LibreTranslate, or any OpenAI-compatible AI with your own key; **romaji** for Japanese (lyrics that come twice, in Japanese and in romaji, are shown as one).
 - Lock-screen and notification controls (Media Session); installable as an app (PWA).
@@ -13,10 +13,10 @@
 - Sleep timer: 5–90 minutes with a fade-out, or "at the end of this song".
 - Sound settings on the device: 10-band EQ with presets, bass boost, exciter, headphone crossfeed, stereo width, limiter.
 - Visuals: bass-reactive background, 12 accent colours or the cover's colour, cover transition from the mini player to Now Playing.
-- **Video** (BETA, Settings → Playback, off by default): the full player shows the song's music video when one with the same recording is found, small or filling the window (click it). The music is still the downloaded file; the video is only streamed, through the server.
+- **Video** (BETA, Settings → Playback, off by default): the full player shows the song's music video when one with the same recording is found, small or filling the window (click it) with the lyrics running over it, at up to 360p, 480p, 720p (default) or 1080p. The music is still the downloaded file; the video is only streamed, through the server.
 - Lite mode (Settings → Appearance): fewer effects (no bass pulse, blur, cover transition, most animations) so weak devices play smoothly; on automatically for low-end hardware, reduced-motion devices, or when frames drop during playback.
 - The sidebar can shrink to its icons (`Ctrl+B`), remembered on the device.
-- Right-click (or long-press) any card on Home or in the Library: play, shuffle, play next, add to the queue, add to a playlist.
+- Right-click (or long-press) any song, album, artist or playlist: play, shuffle, play next, add to the queue, add to a playlist, follow an artist.
 - On phones and tablets the page always opens at 100 % volume (the hardware buttons control it); computers keep the last volume. UI scale setting on phones.
 
 ## Devices and listening together

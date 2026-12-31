@@ -99,7 +99,8 @@
     "unfollowed": "Unfollowed {name}",
     "sidebar": "Followed artists",
     "sidebarEmpty": "Press “Follow” on an artist page to add them here.",
-    "artist": "Artist"
+    "artist": "Artist",
+    "unfollow": "Unfollow"
   },
   "pull": {
     "refresh": "Pull to refresh this page",

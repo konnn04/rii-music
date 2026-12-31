@@ -20,6 +20,9 @@ import { MobileNowPlaying, RightPanel } from "./NowPlaying";
 import { PlayerStudio } from "@/studio/PlayerStudio";
 import { StudioPanel } from "@/studio/StudioPanel";
 import { useApplyTheme } from "@/studio/themes";
+import { useVideoLookahead } from "@/studio/Video";
+import type { Track } from "@/lib/api";
+import { CollectionContextMenu } from "@/components/CollectionMenu";
 import { Tooltip } from "../ui/Tooltip";
 import { Kbd } from "../ui/Kbd";
 import { toggleSidebar, useSidebar } from "@/lib/sidebar";
@@ -95,6 +98,7 @@ export function AppShell() {
   }, [desktop]);
   useShortcuts();
   useApplyTheme();
+  useVideoLookahead();
 
   return (
     <>
@@ -344,7 +348,16 @@ function Sidebar() {
                 </span>}
               </button>
             );
-            return wide ? row : <Tooltip key={p.id} content={name} side="right">{row}</Tooltip>;
+            return (
+              <CollectionContextMenu
+                key={p.id}
+                load={() => api<{ tracks: Track[] }>(`/api/playlists/${encodeURIComponent(p.id)}`).then((r) => r.tracks)}
+                source={{ type: "playlist", id: p.id, name }}
+                onOpen={() => navigate({ to: "/playlist/$id", params: { id: p.id } })}
+              >
+                <div>{wide ? row : <Tooltip content={name} side="right">{row}</Tooltip>}</div>
+              </CollectionContextMenu>
+            );
           })}
           {wide ? (
             <div className="mt-2 flex h-11 items-center px-3">

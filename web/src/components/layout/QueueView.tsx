@@ -14,6 +14,7 @@ import { Hint } from "../ui/Tips";
 import { AutoplayButton } from "./AutoplayButton";
 import { useRemoteView } from "@/player/view";
 import { RemoteQueuePanel } from "@/components/RemoteBanner";
+import { TrackContextMenu } from "@/components/TrackMenu";
 import { ArtistLinks } from "@/components/ArtistLinks";
 
 const LIMIT = 150;
@@ -62,14 +63,16 @@ function LocalQueue({ compact, className = "" }: { compact?: boolean; className?
     <div className={`h-full overflow-y-auto px-2 ${compact ? "pb-2" : "pb-6"} ${className}`}>
       {!compact && (
         <Group title={t("player.queue.nowPlaying")} action={<AutoplayButton np />}>
-          <div className="flex items-center gap-3 rounded-control px-2 py-2">
-            <Cover trackId={current.track.id} hasCover={current.track.hasCover} size={48} />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-body font-medium text-np-accent">{current.track.title}</div>
-              <ArtistLinks artist={current.track.artist} className="block truncate text-body-sm text-np-fg-muted" />
+          <TrackContextMenu track={current.track}>
+            <div className="flex items-center gap-3 rounded-control px-2 py-2">
+              <Cover trackId={current.track.id} hasCover={current.track.hasCover} size={48} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-body font-medium text-np-accent">{current.track.title}</div>
+                <ArtistLinks artist={current.track.artist} className="block truncate text-body-sm text-np-fg-muted" />
+              </div>
+              <Equalizer paused={!isPlaying} />
             </div>
-            <Equalizer paused={!isPlaying} />
-          </div>
+          </TrackContextMenu>
         </Group>
       )}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onEnd}>
@@ -180,26 +183,28 @@ function QueueRow({ e }: { e: QueueEntry }) {
       <span {...attributes} {...listeners} className="focus-ring flex size-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-xs text-np-fg-muted" aria-label={t("player.queue.drag", { title: e.track.title })}>
         <Icon name="grip" size={20} />
       </span>
-      <div
-        role="button"
-        tabIndex={0}
-        className="focus-ring flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xs text-left"
-        onClick={() => usePlayer.getState().jumpTo(e.uid)}
-        onKeyDown={(ev) => {
-          if (ev.key === "Enter" || ev.key === " ") {
-            ev.preventDefault();
-            usePlayer.getState().jumpTo(e.uid);
-          }
-        }}
-      >
-        <Cover trackId={e.track.id} hasCover={e.track.hasCover} size={40} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-body-sm text-fg">{e.track.title}</span>
-          <span className="block truncate text-caption text-np-fg-muted">
-            <ArtistLinks artist={e.track.artist} /> · {fmtMs(e.track.durationMs)}
+      <TrackContextMenu track={e.track}>
+        <div
+          role="button"
+          tabIndex={0}
+          className="focus-ring flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xs text-left"
+          onClick={() => usePlayer.getState().jumpTo(e.uid)}
+          onKeyDown={(ev) => {
+            if (ev.key === "Enter" || ev.key === " ") {
+              ev.preventDefault();
+              usePlayer.getState().jumpTo(e.uid);
+            }
+          }}
+        >
+          <Cover trackId={e.track.id} hasCover={e.track.hasCover} size={40} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-body-sm text-fg">{e.track.title}</span>
+            <span className="block truncate text-caption text-np-fg-muted">
+              <ArtistLinks artist={e.track.artist} /> · {fmtMs(e.track.durationMs)}
+            </span>
           </span>
-        </span>
-      </div>
+        </div>
+      </TrackContextMenu>
       <button
         className="focus-ring flex size-10 shrink-0 items-center justify-center rounded-full text-np-fg-muted hover:text-fg"
         aria-label={t("player.queue.remove", { title: e.track.title })}

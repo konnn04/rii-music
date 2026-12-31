@@ -13,20 +13,53 @@
   --np-fg-muted: #5c5148;
   --np-accent: var(--red);
   --np-on-accent: #fff;
-  --lyric-on: var(--red);
-  --lyric-off: rgb(23 19 15 / 0.8);
+  --lyric-on: #fff7e8;
+  --lyric-off: rgb(255 247 232 / 0.42);
   --lyric-glow: var(--red);
   color: var(--ink);
 }
 .rp-backdrop {
   display: block;
   position: absolute;
-  inset: 0 0 6rem;
+  inset: 0;
   z-index: -5;
   background:
-    linear-gradient(102deg, transparent 0 calc(41% + var(--beat, 0) * 1.2%), var(--red) calc(41.1% + var(--beat, 0) * 1.2%) calc(42.6% + var(--beat, 0) * 1.6%), transparent calc(42.7% + var(--beat, 0) * 1.6%)),
     radial-gradient(rgb(23 19 15 / 0.1) 1px, transparent 1.4px) 0 0 / 7px 7px,
     var(--paper);
+}
+/* The song's name, too big for the paper */
+.rp-floor {
+  display: block;
+  inset: 0;
+  overflow: hidden;
+}
+.rp-floor::before {
+  content: attr(data-title);
+  position: absolute;
+  left: -2vw;
+  bottom: -5vw;
+  width: 220vw;
+  color: transparent;
+  -webkit-text-stroke: 2px rgb(23 19 15 / 0.13);
+  font-size: 25vw;
+  font-weight: 900;
+  line-height: 0.8;
+  letter-spacing: -0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  rotate: -7deg;
+  transform-origin: 0 100%;
+}
+.rp-backdrop { overflow: hidden; }
+.rp-backdrop::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: -4% auto 6.5rem 41%;
+  width: 1.7%;
+  background: var(--red);
+  transform: skewX(-12deg) scaleX(calc(1 + var(--beat, 0) * 0.5));
+  will-change: transform;
 }
 .rp-stage { align-items: flex-start; }
 .rp-info { text-align: left; order: -1; }
@@ -47,12 +80,40 @@
   color: var(--paper);
   font-weight: 600;
 }
-.rp { --rp-art-size: min(30vw, 40vh); }
+.rp:not(.rp-mobile) { --rp-art-size: min(30vw, 42vh); }
+.rp:not(.rp-mobile) .rp-visual { justify-content: flex-start; rotate: -3deg; }
 .rp-disc { border-radius: 0; box-shadow: calc(12px + var(--beat, 0) * 10px) 12px 0 var(--red); }
 .rp-cover { filter: grayscale(1) contrast(1.25); mix-blend-mode: multiply; }
 .rp-disc { background: var(--paper); }
+/* A red sun printed behind the picture */
+.rp-art::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 78%;
+  aspect-ratio: 1;
+  right: -38%;
+  top: -16%;
+  border-radius: 50%;
+  background: radial-gradient(rgb(226 61 40) 58%, transparent 60%) 0 0 / 9px 9px, rgb(226 61 40 / 0.35);
+}
 .rp-line { letter-spacing: -0.03em; font-weight: 800; }
+/* The line being sung: a strip of ink stuck on askew */
+.rp-lyrics .rp-line[data-state="now"] {
+  width: fit-content;
+  max-width: 100%;
+  margin-block: 0.3em;
+  padding: 0.22em 0.5em;
+  border-radius: 0;
+  background: var(--ink);
+  color: #fff7e8;
+  text-transform: uppercase;
+  transform: rotate(-1.6deg);
+}
 .rp-line:not([data-state="now"]) { color: rgb(23 19 15 / 0.32); }
 .rp-lyrics-bar button { background: rgb(23 19 15 / 0.1); color: var(--ink); }
 .rp-lyrics-bar button[aria-pressed="true"] { background: var(--red); color: #fff; }
 .rp-top button { background: rgb(23 19 15 / 0.08); }
+/* Where it would run through the words */
+.rp-mobile .rp-backdrop::before,
+.rp[data-lyrics="full"] .rp-backdrop::before { display: none; }

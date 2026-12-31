@@ -1,6 +1,7 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useIsFollowing, useToggleFollow, type FollowedArtist } from "@/lib/follows";
 import { useIsMobile } from "@/lib/useMedia";
+import { ArtistContextMenu } from "./CollectionMenu";
 import { Button } from "./ui/Button";
 import { Cover } from "./ui/Cover";
 import { Icon } from "./ui/Icon";
@@ -49,34 +50,40 @@ export function ArtistAvatar({ a, size }: { a: Pick<FollowedArtist, "coverTrackI
 
 /** A followed artist in the sidebar. */
 export function FollowedRow({ a, active, compact }: { a: FollowedArtist; active: boolean; compact?: boolean }) {
+  const navigate = useNavigate();
   return (
-    <Link
-      to="/artist/$name"
-      params={{ name: a.name }}
-      aria-current={active ? "page" : undefined}
-      className={`focus-ring state-layer flex h-14 w-full items-center gap-3 rounded-control text-left ${compact ? "justify-center" : "px-2"} ${active ? "bg-surface-2" : ""}`}
-    >
-      <ArtistAvatar a={a} size={40} />
-      <span className={compact ? "sr-only" : "min-w-0"}>
-        <span className="block truncate text-label">{a.name}</span>
-        <span className="block truncate text-caption text-fg-muted">
-          {a.trackCount ? tn("common.songs", a.trackCount) : t("ui.follow.artist")}
+    <ArtistContextMenu name={a.name} image={a.image} inLibrary={!!a.trackCount} onOpen={() => void navigate({ to: "/artist/$name", params: { name: a.name } })}>
+      <Link
+        to="/artist/$name"
+        params={{ name: a.name }}
+        aria-current={active ? "page" : undefined}
+        className={`focus-ring state-layer flex h-14 w-full items-center gap-3 rounded-control text-left ${compact ? "justify-center" : "px-2"} ${active ? "bg-surface-2" : ""}`}
+      >
+        <ArtistAvatar a={a} size={40} />
+        <span className={compact ? "sr-only" : "min-w-0"}>
+          <span className="block truncate text-label">{a.name}</span>
+          <span className="block truncate text-caption text-fg-muted">
+            {a.trackCount ? tn("common.songs", a.trackCount) : t("ui.follow.artist")}
+          </span>
         </span>
-      </span>
-    </Link>
+      </Link>
+    </ArtistContextMenu>
   );
 }
 
 /** A followed artist as a card (library → Nghệ sĩ, mainly for mobile). */
 export function FollowedCard({ a }: { a: FollowedArtist }) {
+  const navigate = useNavigate();
   return (
-    <Link
-      to="/artist/$name"
-      params={{ name: a.name }}
-      className="focus-ring state-layer flex w-24 shrink-0 flex-col items-center gap-2 rounded-card p-1 text-center"
-    >
-      <ArtistAvatar a={a} size={80} />
-      <span className="w-full truncate text-label">{a.name}</span>
-    </Link>
+    <ArtistContextMenu name={a.name} image={a.image} inLibrary={!!a.trackCount} onOpen={() => void navigate({ to: "/artist/$name", params: { name: a.name } })}>
+      <Link
+        to="/artist/$name"
+        params={{ name: a.name }}
+        className="focus-ring state-layer flex w-24 shrink-0 flex-col items-center gap-2 rounded-card p-1 text-center"
+      >
+        <ArtistAvatar a={a} size={80} />
+        <span className="w-full truncate text-label">{a.name}</span>
+      </Link>
+    </ArtistContextMenu>
   );
 }

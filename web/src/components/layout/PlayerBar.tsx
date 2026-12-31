@@ -10,7 +10,7 @@ import { useState } from "react";
 import { DropdownMenu } from "radix-ui";
 import { SleepItems, useSleepState } from "@/components/SleepButton";
 import { SoundDialog } from "@/components/SoundDialog";
-import { MenuItems } from "@/components/TrackMenu";
+import { MenuItems, TrackContextMenu } from "@/components/TrackMenu";
 import { useFx } from "@/player/fx";
 import { COVER_VT, withCoverTransition } from "@/lib/viewTransition";
 import { ctl, openRemoteSheet, useViewEntry, useRemoteView, useViewPlaying, useViewTime, useViewTrack } from "@/player/view";
@@ -34,27 +34,29 @@ export function PlayerBar() {
     <div className="hidden h-[var(--spacing-playerbar)] shrink-0 items-center gap-4 bg-canvas px-4 md:flex" role="region" aria-label={t("ui.player.region")}>
       <div className="flex min-w-0 flex-1 basis-0 items-center gap-3">
         {track ? (
-          <>
-            <button
-              className="focus-ring rounded-xs"
-              onClick={() => (remote || !current ? openRemoteSheet() : openPanel("nowplaying"))}
-              aria-label={t("ui.player.openNowPlaying")}
-            >
-              <Cover trackId={track.id} hasCover={track.hasCover} size={56} />
-            </button>
-            <div className="min-w-0">
-              <div className="truncate text-label">{track.title}</div>
-              {remote ? (
-                <button className="focus-ring flex max-w-full items-center gap-1 rounded-xs text-body-sm text-accent" onClick={() => openRemoteSheet()}>
-                  <Icon name="devices" size={14} className="shrink-0" />
-                  <span className="truncate">{t(remote.playing ? "ui.remote.playingOn" : "ui.remote.pausedOn", { device: remote.deviceName })}</span>
-                </button>
-              ) : (
-                <ArtistLinks artist={track.artist} className="block truncate text-body-sm text-fg-muted" />
-              )}
+          <TrackContextMenu track={track}>
+            <div className="flex min-w-0 items-center gap-3">
+              <button
+                className="focus-ring shrink-0 rounded-xs"
+                onClick={() => (remote || !current ? openRemoteSheet() : openPanel("nowplaying"))}
+                aria-label={t("ui.player.openNowPlaying")}
+              >
+                <Cover trackId={track.id} hasCover={track.hasCover} size={56} />
+              </button>
+              <div className="min-w-0">
+                <div className="truncate text-label">{track.title}</div>
+                {remote ? (
+                  <button className="focus-ring flex max-w-full items-center gap-1 rounded-xs text-body-sm text-accent" onClick={() => openRemoteSheet()}>
+                    <Icon name="devices" size={14} className="shrink-0" />
+                    <span className="truncate">{t(remote.playing ? "ui.remote.playingOn" : "ui.remote.pausedOn", { device: remote.deviceName })}</span>
+                  </button>
+                ) : (
+                  <ArtistLinks artist={track.artist} className="block truncate text-body-sm text-fg-muted" />
+                )}
+              </div>
+              <LikeCurrent size={20} />
             </div>
-            <LikeCurrent size={20} />
-          </>
+          </TrackContextMenu>
         ) : (
           <span className="text-body-sm text-fg-muted">{t("ui.player.nothingPlaying")}</span>
         )}

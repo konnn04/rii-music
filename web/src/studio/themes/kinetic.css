@@ -1,0 +1,96 @@
+/* Kinetic: only the words. One line at a time, as big as it fits, on the colour
+   of the cover. */
+.rp {
+  --ink: #0b0b0f;
+  background: var(--np-accent);
+  color: var(--ink);
+  --vg-fg: var(--ink);
+  --vg-fg-muted: rgb(11 11 15 / 0.66);
+  --vg-surface-2: rgb(11 11 15 / 0.1);
+  --vg-surface-4: rgb(11 11 15 / 0.22);
+  --vg-line: rgb(11 11 15 / 0.2);
+  --vg-state: 11 11 15;
+  --np-fg-muted: rgb(11 11 15 / 0.66);
+  --lyric-on: var(--ink);
+  --lyric-off: rgb(11 11 15 / 0.2);
+  --lyric-glow: #fff;
+}
+.rp-backdrop {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -5;
+  overflow: hidden;
+  background: var(--np-accent);
+}
+/* A shape that jumps with the kick */
+.rp-backdrop::before {
+  content: "";
+  position: absolute;
+  right: -14vw;
+  top: -22vh;
+  width: 74vh;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.34);
+  transform: scale(calc(0.86 + var(--beat, 0) * 0.34));
+  will-change: transform;
+}
+/* The song, running along the top */
+.rp-floor {
+  display: block;
+  left: 0;
+  top: 9%;
+  white-space: nowrap;
+}
+.rp-floor::before {
+  content: attr(data-artist) " — " attr(data-title) " — " attr(data-artist) " — " attr(data-title) " — ";
+  display: block;
+  color: rgb(11 11 15 / 0.08);
+  font-size: 17vh;
+  font-weight: 900;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+  transform: translateX(calc(mod(var(--clock, 0), 40) * -1.25%));
+  will-change: transform;
+}
+.rp-line[data-state] {
+  font-weight: 900;
+  letter-spacing: -0.05em;
+  word-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.rp-line:not([data-state="now"])[data-state] { display: none; }
+.rp:not(.rp-mobile) .rp-lyrics .rp-line[data-state] {
+  font-size: clamp(3rem, 7.4vw, 9.5rem);
+  line-height: 1.02;
+}
+.rp-mobile .rp-line[data-state] { font-size: 13vw; line-height: 1.04; }
+.rp-line[data-state="now"] { animation: slam 420ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards; }
+.rp-line[data-state="now"]:nth-child(3n) { text-align: right; --from: 0 22vh; --turn: -5deg; }
+.rp-line[data-state="now"]:nth-child(3n + 1) { --from: -30vw 0; --turn: 4deg; }
+.rp:not(.rp-mobile) .rp-body { position: relative; display: block; max-width: none; }
+.rp:not(.rp-mobile) .rp-lyrics { height: 100%; }
+/* The song in a corner */
+.rp:not(.rp-mobile) .rp-stage {
+  position: absolute;
+  z-index: 1;
+  left: clamp(1.5rem, 4vw, 5rem);
+  bottom: 0;
+  flex-direction: row;
+  gap: 1rem;
+}
+.rp:not(.rp-mobile) { --rp-art-size: 84px; }
+.rp:not(.rp-mobile) .rp-visual { width: auto; }
+.rp:not(.rp-mobile) .rp-visual[data-video] { width: 300px; height: 169px; }
+.rp:not(.rp-mobile) .rp-info { max-width: 60vw; text-align: left; white-space: nowrap; }
+.rp:not(.rp-mobile) .rp-title { font-size: 1.25rem; font-weight: 800; }
+.rp:not(.rp-mobile) .rp-disc { border-radius: 50%; box-shadow: 0 0 0 4px var(--ink); }
+.rp-artist { margin-top: 0; font-weight: 600; }
+.rp > :not(.rp-backdrop) { --np-accent: var(--ink); --np-on-accent: #fff; }
+.rp-top button { background: rgb(11 11 15 / 0.08); }
+@keyframes slam { from { opacity: 0; translate: var(--from, 0 -18vh); rotate: var(--turn, 3deg); scale: 1.25; } }
+.rp[data-lyrics="full"]:not(.rp-mobile) .rp-lyrics { width: 100%; max-width: none; }
+.rp[data-lyrics="full"]:not(.rp-mobile) .rp-lyrics .rp-line[data-state] { font-size: clamp(3rem, min(6.4vw, 12vh), 9rem); }

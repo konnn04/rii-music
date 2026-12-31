@@ -1,4 +1,5 @@
-/* Wave: a sea that rises with the music. The spectrum draws the water line. */
+/* Wave: the tide comes in with the song: at its end the player is under water.
+   Air bubbles rise, the spectrum draws the swell. */
 .rp {
   background: #04121f;
   --lyric-on: #e9fbff;
@@ -19,24 +20,22 @@
 .rp-backdrop::after {
   content: "";
   position: absolute;
-  left: -100%;
+  left: min(-100%, -600px);
   right: 0;
-  bottom: -2%;
-  height: 22%;
-  background: #0a5a8a;
+  bottom: -4%;
+  height: 84%;
   opacity: 0.45;
-  /* One wave, repeated: 600 px wide */
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 300' preserveAspectRatio='none'%3E%3Cpath d='M0 60C100 10 200 10 300 60S500 110 600 60V300H0Z'/%3E%3C/svg%3E") 0 100% / 600px 100% repeat-x;
-  transform: translate3d(0, calc(var(--beat, 0) * -14px + (1 - var(--energy, 0)) * 26%), 0);
-  /* In steps: about 30 pictures a second, not one for every frame of a fast screen. */
-  animation: sea 15s steps(450) infinite;
+  /* One wave, repeated: 600 px wide. A picture, not a mask: a mask is worked out again for every frame. */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 900' preserveAspectRatio='none'%3E%3Cpath fill='%230a5a8a' d='M0 34C100 0 200 0 300 34S500 68 600 34V900H0Z'/%3E%3C/svg%3E") 0 0 / 600px 100% repeat-x;
+  transform: translate3d(0, calc(var(--beat, 0) * -14px + 78% - var(--progress, 0) * 60% - var(--energy, 0) * 5%), 0);
+  translate: calc(mod(var(--clock, 0), 15) * 40px) 0;
+  will-change: transform, translate;
 }
 .rp-backdrop::after {
-  height: 16%;
-  background: #1390c4;
+  height: 78%;
   opacity: 0.35;
-  mask-size: 420px 100%;
-  animation: sea-back 11s steps(330) infinite;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 900' preserveAspectRatio='none'%3E%3Cpath fill='%231390c4' d='M0 34C100 0 200 0 300 34S500 68 600 34V900H0Z'/%3E%3C/svg%3E") 0 0 / 420px 100% repeat-x;
+  translate: calc(420px - mod(var(--clock, 0), 11) * 38.182px) 0;
 }
 .rp-wave {
   --wave-style: line;
@@ -50,10 +49,38 @@
   animation: drop 9s steps(36) infinite;
   box-shadow: 0 30px 80px rgb(0 30 60 / 0.7), 0 0 40px rgb(86 212 255 / 0.45);
 }
-.rp-stage { animation: bob 7s ease-in-out infinite; will-change: transform; }
-@keyframes sea { to { translate: 600px 0; } }
-@keyframes sea-back { from { translate: 420px 0; } to { translate: 0 0; } }
-@keyframes bob { 50% { transform: translateY(-10px); } }
+/* Bubbles */
+.rp-floor {
+  display: block;
+  inset: 30% 0 0;
+  overflow: hidden;
+}
+.rp-floor::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -420px;
+  background:
+    radial-gradient(circle at 90px 90px, transparent 0 7px, rgb(200 245 255 / 0.45) 8px 9px, transparent 10px) 0 0 / 730px 420px,
+    radial-gradient(circle at 610px 300px, transparent 0 13px, rgb(200 245 255 / 0.32) 14px 15px, transparent 16px) 0 0 / 1130px 420px,
+    radial-gradient(circle at 420px 210px, rgb(200 245 255 / 0.4) 0 3px, transparent 4px) 0 0 / 610px 420px,
+    radial-gradient(circle at 250px 370px, transparent 0 4px, rgb(200 245 255 / 0.4) 5px 6px, transparent 7px) 0 0 / 890px 420px;
+  transform: translateY(calc(mod(var(--clock, 0), 14) * -30px));
+  will-change: transform, translate;
+}
+/* Light on a wet dome */
+.rp-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 46% 54% 52% 48% / 52% 46% 54% 48%;
+  background: radial-gradient(38% 26% at 30% 16%, rgb(255 255 255 / 0.55), transparent 70%), radial-gradient(60% 40% at 70% 96%, rgb(120 230 255 / 0.35), transparent 70%);
+  pointer-events: none;
+}
+.rp-title { font-weight: 300; letter-spacing: 0.01em; font-size: clamp(1.9rem, 3.2vw, 3.4rem); }
+.rp-lyrics .rp-line { font-weight: 500; }
+.rp-line[data-state="past"] { transform: translateY(-3px) rotate(-0.4deg); }
+.rp-line[data-state="next"] { transform: translateY(3px) rotate(0.4deg); }
+.rp-art { translate: 0 calc(sin(var(--clock, 0) * 51deg) * 6px); will-change: transform, translate; }
 @keyframes drop {
   33% { border-radius: 56% 44% 45% 55% / 46% 56% 44% 54%; }
   66% { border-radius: 48% 52% 57% 43% / 56% 48% 52% 44%; }

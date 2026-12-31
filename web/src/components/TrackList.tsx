@@ -273,7 +273,8 @@ const Row = memo(function Row({
   );
 
   const coverBlock = (
-    <span className="relative">
+    // A block: around an inline box the marks over the cover would sit on the text line.
+    <span className="relative block shrink-0">
       <Cover trackId={track.id} hasCover={track.hasCover} size={mobile ? 48 : 40} />
       {(!numbered || !desktop) && isCurrent && (
         <span className="absolute inset-0 flex items-center justify-center rounded-xs bg-black/50">
@@ -316,7 +317,7 @@ const Row = memo(function Row({
         {selecting && desktop && <SelBox on={isSel} />}
         {canHover && !numbered ? (
           <button
-            className="focus-ring rounded-xs"
+            className="focus-ring shrink-0 rounded-xs"
             aria-label={t("tracks.row.playAria", { title: track.title })}
             onClick={(e) => {
               e.stopPropagation();

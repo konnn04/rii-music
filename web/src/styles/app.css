@@ -78,6 +78,13 @@
       opacity: 0;
       pointer-events: none;
     }
+    .np-panel {
+      animation: np-panel-in 300ms var(--ease-out) backwards;
+    }
+    .np-panel[data-leaving] {
+      animation: np-panel-out 180ms ease-in both;
+      pointer-events: none;
+    }
     .np-more {
       display: grid;
       grid-template-rows: 1fr;
@@ -141,6 +148,23 @@
 @keyframes eq {
   from { transform: scaleY(0.25); }
   to { transform: scaleY(1); }
+}
+/* Parts of a panel coming in one after the other; --i: their turn. */
+.np-in {
+  animation: np-in 460ms var(--ease-out) backwards;
+  animation-delay: calc(80ms + var(--i, 0) * 70ms);
+}
+@keyframes np-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.97); }
+}
+@keyframes np-panel-in {
+  from { opacity: 0; transform: translateX(40px); }
+}
+@keyframes np-panel-out {
+  to { opacity: 0; transform: translateX(40px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .np-in, .np-panel { animation: none !important; }
 }
 @keyframes fade-in {
   from { opacity: 0; }

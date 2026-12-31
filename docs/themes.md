@@ -1,6 +1,6 @@
 # Player themes
 
-The full player (key `L`, or the cover) can be restyled with CSS. Six looks are built in: Mặc định (default), Đĩa than (vinyl), Sóng biển (wave), Neon, Áp phích (poster) and Băng cassette. Pick one in **Settings → Appearance**, or with the palette button in the player.
+The full player (key `L`, or the cover) can be restyled with CSS. Nine looks are built in: Mặc định (default), Đĩa than (vinyl), Sóng biển (wave), Neon, Áp phích (poster), Băng cassette, Dòng lệnh (terminal), Hành tinh (planet) and Chữ động (kinetic). Pick one in **Settings → Appearance**, or with the palette button in the player.
 
 **Tạo bản riêng** (make my own copy) starts from the current theme and opens an editor beside the player; what you type shows at once and is kept when you press Lưu. **Nhập file / Xuất file** share a theme as a `.css` file. Themes belong to your account and follow you to every device: up to 12, 32 KB each.
 
@@ -11,7 +11,7 @@ The built-in themes in [`web/src/studio/themes`](../web/src/studio/themes) use o
 | Selector | What it is |
 | --- | --- |
 | `.rp` | The whole player. `[data-playing]` while playing, `[data-lyrics="side"]` or `"full"`; `.rp-mobile` on phones |
-| `.rp-backdrop`, `.rp-floor` | A layer behind everything, and an empty decoration inside it; both hidden by default |
+| `.rp-backdrop`, `.rp-floor` | A layer behind everything, and an empty decoration inside it; both hidden by default. They carry the song's name: `content: attr(data-title)`, `attr(data-artist)` |
 | `.rp-art`, `.rp-disc`, `.rp-cover` | The artwork frame, the shape in it, the cover image |
 | `.rp-visual`, `.rp-video`, `.rp-caption` | Around the artwork (`[data-video]` once the video shows), the song's video, and the lyric line over a full-screen video. The player has `[data-video-full]` then |
 | `.rp-arm`, `.rp-deco` | Two empty decorations inside the artwork, hidden by default |
@@ -24,6 +24,7 @@ The built-in themes in [`web/src/studio/themes`](../web/src/studio/themes) use o
 | Variable | Value |
 | --- | --- |
 | `--beat`, `--energy` | The kick and the loudness right now, 0 to 1 (0 in lite mode) |
+| `--clock` | Seconds, counting while a song plays (0 in lite mode) |
 | `--progress` | How far the song is, 0 to 1 |
 | `--cover` | The cover, as an image: `background: var(--cover)` |
 | `--np-accent`, `--np-on-accent` | Accent colour and the text on it. Set them on `.rp` |
@@ -33,12 +34,10 @@ The built-in themes in [`web/src/studio/themes`](../web/src/studio/themes) use o
 
 ```css
 .rp { background: #1a0f2e; --np-accent: #ffb86b; }
-.rp-disc { border-radius: 50%; animation: turn 12s linear infinite; }
-.rp:not([data-playing]) .rp-disc { animation-play-state: paused; }
-@keyframes turn { to { transform: rotate(360deg); } }
+.rp-disc { border-radius: 50%; rotate: calc(var(--clock, 0) * 30deg); will-change: rotate; }
 ```
 
-Motion over the whole window is what costs graphics power: move things with `transform` and `opacity` rather than `background-position`, `box-shadow` or `filter`, and use `steps()` for slow loops.
+Motion over the whole window is what costs graphics power: move things with `transform` and `opacity` rather than `background-position`, `box-shadow` or `filter`, and drive loops with `--clock`: `translateX(calc(mod(var(--clock, 0), 15) * 40px))`. It moves in step with the spectrum and the lyrics, some 35 times a second, and stops with the song; a CSS animation makes a 144 Hz screen redraw the window for every frame. Give large things that lie over or under a moving one `will-change: transform`.
 
 ## Limits
 

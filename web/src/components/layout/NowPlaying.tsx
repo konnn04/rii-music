@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { coverUrl } from "@/lib/api";
 import { usePlayback, usePlayer } from "@/player/store";
 import { t, tsv } from "@/i18n";
 import { Cover } from "../ui/Cover";
@@ -15,6 +14,7 @@ import { NowPlayingMenuButton } from "../NowPlayingMenu";
 import { COVER_VT, withCoverTransition } from "@/lib/viewTransition";
 import { useViewEntry, useViewTrack } from "@/player/view";
 import { useLite } from "@/lib/lite";
+import { Backdrop, type BackdropHandle } from "./Backdrop";
 import { useIdle, useThemeRoot, Visual } from "@/studio/PlayerStudio";
 
 /** Dark scope with the cover blurred behind a scrim and the accent taken from the cover. */
@@ -30,46 +30,11 @@ export function NowPlayingSurface({ children, className = "", style, attrs }: { 
   const lite = useLite((l) => l.active);
   // Lite mode: no bass pulse and no blurred cover (both cost a lot on weak devices).
   const fx = (settings?.visualizer ?? true) && !lite;
-  usePulse(root, fx);
+  const backdrop = useRef<BackdropHandle>(null);
+  usePulse(root, fx, backdrop);
   return (
     <div ref={root} data-now-playing data-cover-accent={accent && followCover ? "" : undefined} {...attrs} className={`isolate overflow-hidden bg-[#0E0F12] text-fg ${positioned ? "" : "relative"} ${className}`} style={{ ...vars, ...style }}>
-      {track?.hasCover && !lite && (
-        <img
-          key={track.id}
-          src={coverUrl(track.id)}
-          alt=""
-          aria-hidden
-          data-beat
-          className="pointer-events-none absolute inset-0 -z-10 size-full object-cover opacity-90 animate-[fade-in_400ms_ease-out] will-change-transform"
-          style={
-            fx
-              ? {
-                transform: "scale(calc(1.25 + var(--beat, 0) * 0.12))",
-                filter: "blur(var(--np-blur)) saturate(calc(1.15 + var(--energy, 0) * 0.75)) brightness(calc(0.92 + var(--energy, 0) * 0.4))",
-              }
-              : { transform: "scale(1.25)", filter: "blur(var(--np-blur)) saturate(1.2)" }
-          }
-        />
-      )}
-      <div
-        data-beat
-        className="pointer-events-none absolute inset-0 -z-10"
-        style={{ background: "var(--np-scrim)", opacity: fx ? "calc(1 - var(--energy, 0) * 0.28 - var(--beat, 0) * 0.12)" : undefined }}
-      />
-      {fx && (
-        // Colour that spreads from the middle with the music.
-        <div
-          data-beat
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 mix-blend-screen"
-          style={{
-            background:
-              "radial-gradient(60% 45% at 50% 38%, color-mix(in srgb, var(--np-accent) 70%, transparent), transparent 70%), radial-gradient(80% 40% at 50% 105%, color-mix(in srgb, var(--np-accent) 45%, transparent), transparent 70%)",
-            opacity: "calc(var(--beat, 0) * 0.5 + var(--energy, 0) * 0.22)",
-            transform: "scale(calc(0.9 + var(--energy, 0) * 0.25 + var(--beat, 0) * 0.08))",
-          }}
-        />
-      )}
+      <Backdrop ref={backdrop} trackId={track?.hasCover && !lite ? track.id : undefined} fx={fx} />
       {children}
     </div>
   );
@@ -168,7 +133,9 @@ export function MobileNowPlaying() {
         transition: start.current == null ? "transform 200ms var(--ease-out)" : "none",
       }}
     >
-      <div className="rp-backdrop" data-beat aria-hidden />
+      <div className="rp-backdrop" data-beat aria-hidden>
+        <i className="rp-floor" />
+      </div>
       <div role="dialog" aria-modal aria-label={t("player.np.title")} className="flex min-h-0 flex-1 flex-col">
         {/* Equal side columns keep the title centred on the screen. */}
         <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-2 pt-2" {...gesture(true)}>

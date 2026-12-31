@@ -42,6 +42,7 @@
     max-width: 100%;
     aspect-ratio: 1;
     transform: scale(calc(1 + var(--beat, 0) * 0.02));
+    will-change: transform; /* else its shadow is drawn again at every size */
   }
   .rp-disc {
     position: absolute;
@@ -64,6 +65,10 @@
   .rp-backdrop {
     display: none;
     pointer-events: none;
+  }
+  .rp-floor {
+    display: none;
+    position: absolute;
   }
   .rp-info {
     text-align: center;
@@ -121,6 +126,22 @@
     transform: none;
   }
 }
+/* The default look's glow: only its opacity moves, a shadow that changes size is
+   drawn again every frame. */
+@layer components {
+  .rp[data-theme-id="default"] .rp-disc {
+    box-shadow: 0 24px 70px rgb(0 0 0 / 0.5);
+  }
+  .rp[data-theme-id="default"] .rp-art::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    box-shadow: 0 0 80px color-mix(in srgb, var(--np-accent) 50%, transparent);
+    opacity: calc(var(--beat, 0) * 0.8 + var(--energy, 0) * 0.4);
+    will-change: opacity;
+  }
+}
 @keyframes rp-spin {
   to { transform: rotate(360deg); }
 }
@@ -160,11 +181,43 @@
     background: #000;
     box-shadow: 0 24px 70px rgb(0 0 0 / 0.5);
   }
+  /* Hidden, not only see-through: it would still be drawn behind the video. */
   .rp-visual[data-video] .rp-art {
     opacity: 0;
+    visibility: hidden;
   }
   .rp-visual .rp-art {
-    transition: opacity 500ms;
+    transition: opacity 500ms, visibility 500ms;
+  }
+  .rp-video-size {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: auto;
+    cursor: pointer;
+    color: #fff;
+  }
+  .rp-mobile .rp-video-size {
+    display: none;
+  }
+  .rp-video-size span {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.55);
+    opacity: 0;
+    transition: opacity 150ms;
+  }
+  .rp-video-size:is(:hover, :focus-visible) span {
+    opacity: 1;
+  }
+  /* A theme that moves the stage would trap the full-size video inside it. */
+  .rp[data-video-full] .rp-stage {
+    animation: none !important;
+    transform: none !important;
   }
   .rp-video[data-full] {
     position: fixed;
@@ -193,6 +246,9 @@
     font-weight: 600;
     line-height: 1.3;
     text-shadow: 0 1px 3px rgb(0 0 0 / 0.9), 0 2px 18px rgb(0 0 0 / 0.7);
+  }
+  .rp[data-video-full] > .np-backdrop {
+    display: none;
   }
   .rp[data-video-full] :is(.rp-lyrics, .rp-info, .rp-art) {
     visibility: hidden;

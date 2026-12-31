@@ -19,7 +19,7 @@ export function Wave({ place }: { place: "floor" | "art" }) {
     const N = 72;
     const raw = new Float32Array(N);
     const v = new Float32Array(N);
-    let style = "bars", color = "#fff", shown = false, checked = -1e9, raf = 0;
+    let style = "bars", color = "#fff", shown = false, checked = -1e9, drawn = 0, raf = 0;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (now - checked > 700) {
@@ -34,12 +34,13 @@ export function Wave({ place }: { place: "floor" | "art" }) {
         if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];
         if (!shown) g.clearRect(0, 0, c.width, c.height);
       }
-      if (!shown) return;
+      if (!shown || now - drawn < 26) return;
+      drawn = now;
       const real = live.current && engine.spectrum(raw);
       for (let i = 0; i < N; i++) {
         // Remote playback and simple mode have no spectrum: a calm swell instead.
         const target = real ? Math.max(0, raw[i] - 0.12) / 0.88 : live.current ? 0.22 + 0.14 * Math.sin(now / 700 + i / 5) + 0.08 * Math.sin(now / 310 + i / 2.3) : 0.03;
-        v[i] += (target - v[i]) * (target > v[i] ? 0.5 : 0.14);
+        v[i] += (target - v[i]) * (target > v[i] ? 0.7 : 0.26);
       }
       const { width: w, height: h } = c;
       g.clearRect(0, 0, w, h);

@@ -26,8 +26,12 @@ export const SungLine = memo(function SungLine({ words, text, fx, offsetSec }: {
     if (!els.length) return;
     const last = els.map(() => -1);
     let raf = 0;
+    let drawn = -1e9;
     const frame = () => {
       raf = requestAnimationFrame(frame);
+      const now = performance.now();
+      if (now - drawn < 13) return; // 60–75 a second is enough on faster screens
+      drawn = now;
       const at = (clockNow() + offsetSec) * 1000;
       for (let i = 0; i < els.length; i++) {
         const w = words[i];

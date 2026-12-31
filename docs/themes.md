@@ -11,7 +11,7 @@ The built-in themes in [`web/src/studio/themes`](../web/src/studio/themes) use o
 | Selector | What it is |
 | --- | --- |
 | `.rp` | The whole player. `[data-playing]` while playing, `[data-lyrics="side"]` or `"full"`; `.rp-mobile` on phones |
-| `.rp-backdrop` | A layer behind everything, hidden by default |
+| `.rp-backdrop`, `.rp-floor` | A layer behind everything, and an empty decoration inside it; both hidden by default |
 | `.rp-art`, `.rp-disc`, `.rp-cover` | The artwork frame, the shape in it, the cover image |
 | `.rp-visual`, `.rp-video`, `.rp-caption` | Around the artwork (`[data-video]` once the video shows), the song's video, and the lyric line over a full-screen video. The player has `[data-video-full]` then |
 | `.rp-arm`, `.rp-deco` | Two empty decorations inside the artwork, hidden by default |
@@ -37,6 +37,8 @@ The built-in themes in [`web/src/studio/themes`](../web/src/studio/themes) use o
 .rp:not([data-playing]) .rp-disc { animation-play-state: paused; }
 @keyframes turn { to { transform: rotate(360deg); } }
 ```
+
+Motion over the whole window is what costs graphics power: move things with `transform` and `opacity` rather than `background-position`, `box-shadow` or `filter`, and use `steps()` for slow loops.
 
 ## Limits
 

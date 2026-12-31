@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { create } from "zustand";
 import { api } from "@/lib/api";
+import { Icon } from "@/components/ui/Icon";
+import { t } from "@/i18n";
 import { useLyricLine } from "@/components/layout/LyricsView";
 import { clockNow } from "@/lyrics/clock";
 import { usePlayerPrefs } from "@/lyrics/words";
@@ -89,6 +91,13 @@ export function SongVideo({ id, video, full, onReady }: { id: string; video: Tra
         onCanPlay={() => setReady(true)}
         onError={() => setReady(false)}
       />
+      {!full && ready && (
+        <button type="button" className="rp-video-size" aria-label={t("studio.video.full")} title={t("studio.video.full")} onClick={() => useVideoFull.setState({ on: true })}>
+          <span>
+            <Icon name="expand" size={24} />
+          </span>
+        </button>
+      )}
       {full && ready && line && <p className="rp-caption">{line}</p>}
     </div>
   );

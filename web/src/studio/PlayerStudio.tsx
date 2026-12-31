@@ -96,6 +96,7 @@ function Studio() {
     const k = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || document.querySelector('[role="dialog"], [role="menu"]')) return;
       if (useStudio.getState().panel) return; // the drawer closes first
+      if (document.querySelector(".rp[data-video-full]")) return useVideoFull.setState({ on: false });
       close();
     };
     window.addEventListener("keydown", k);
@@ -108,7 +109,9 @@ function Studio() {
       style={style}
       attrs={videoFull ? { ...attrs, "data-video-full": "", "data-lyrics": "side" } : attrs}
     >
-      <div className="rp-backdrop" data-beat aria-hidden />
+      <div className="rp-backdrop" data-beat aria-hidden>
+        <i className="rp-floor" />
+      </div>
       {!lite && <Wave place="floor" />}
       <header className={`rp-top flex shrink-0 items-center gap-3 px-5 pt-4 ${p.lyrics === "full" && !videoFull ? "" : fade}`}>
         <div className="rp-mini flex min-w-0 flex-1 items-center gap-3">
@@ -132,7 +135,7 @@ function Studio() {
         </div>
       </header>
 
-      <main className="rp-body">
+      <main className="rp-body" onClick={videoFull ? () => useVideoFull.setState({ on: false }) : undefined}>
         <section className="rp-stage">
           <Visual full={videoFull} />
           <div className="rp-info">

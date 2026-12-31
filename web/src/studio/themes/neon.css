@@ -32,24 +32,37 @@
   scale: calc(1 + var(--beat, 0) * 0.05);
   transform-origin: 50% 100%;
 }
-/* Road */
-.rp-backdrop::after {
-  content: "";
-  position: absolute;
+/* Road: the lines are drawn once and slide; redrawing a surface this size takes
+   a whole laptop graphics chip. In steps: 30 pictures a second. */
+.rp-floor {
+  display: block;
   left: -60%;
   right: -60%;
   top: 62.4%;
   height: 90%;
+  overflow: hidden;
+  transform-origin: 50% 0;
+  transform: perspective(340px) rotateX(64deg);
+  opacity: calc(0.35 + var(--beat, 0) * 0.5);
+}
+.rp-floor::before {
+  content: "";
+  position: absolute;
+  inset: -70px 0 0;
   background:
     repeating-linear-gradient(90deg, rgb(90 220 255 / 0.75) 0 2px, transparent 2px 90px),
     repeating-linear-gradient(180deg, rgb(90 220 255 / 0.75) 0 2px, transparent 2px 70px);
-  transform-origin: 50% 0;
-  transform: perspective(340px) rotateX(64deg);
-  animation: road 1.6s linear infinite;
-  mask: linear-gradient(#000, transparent 85%);
-  opacity: calc(0.35 + var(--beat, 0) * 0.5);
+  animation: road 1.6s steps(48) infinite;
+  will-change: transform;
 }
-.rp:not([data-playing]) .rp-backdrop::after { animation-play-state: paused; }
+/* Into the dark, near the viewer */
+.rp-floor::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent, #16002e 85%);
+}
+.rp:not([data-playing]) .rp-floor::before { animation-play-state: paused; }
 .rp-wave {
   --wave-style: ring;
   --wave-color: #62e6ff;
@@ -69,4 +82,4 @@
   text-shadow: 0 0 10px #ff4fb0, 0 0 34px #ff4fb0;
 }
 .rp-line[data-state="now"] { text-shadow: 0 0 22px rgb(255 79 176 / 0.55); }
-@keyframes road { to { background-position: 0 0, 0 70px; } }
+@keyframes road { to { transform: translateY(70px); } }

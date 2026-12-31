@@ -60,13 +60,13 @@ Shared LRCLIB result per track plus per-user choices; resolution order is mine >
 
 ## Player themes
 
-`web/src/studio/`: `PlayerStudio` is the full player, themes are style sheets (`themes/*.css` built in, the user's in settings as `playerThemes`). `css.ts` parses a theme, drops rules that load addresses, rewrites `.rp` to `:scope` and wraps the rest in `@scope (.rp)`. The hooks in [themes.md](themes.md) are a contract with saved themes: don't rename them.
+`web/src/studio/`: `PlayerStudio` is the full player, themes are style sheets (`themes/*.css` built in, the user's in settings as `playerThemes`). `css.ts` parses a theme, drops rules that load addresses, rewrites `.rp` to `:scope` and wraps the rest in `@scope (.rp)`. `Backdrop.tsx` draws everything behind Now Playing (blurred cover, shade, glow) on one canvas 64 pixels wide and stretches it; `Pulse.ts` moves it with the music some 35 times a second. A CSS `blur()` or see-through layers over the whole window, changed every frame, fill an integrated graphics chip: animate only `transform` and `opacity`, of few layers, and in steps when they cover the window. The hooks in [themes.md](themes.md) are a contract with saved themes: don't rename them.
 
 ## Desktop window and taskbar (Windows)
 
 `frame.rs`: the window has no system frame; `TitleBar.tsx` (and the setup page) draw it, and calling `frame_state` claims it. A page that doesn't within 4 s of loading, such as an older server's web app, gets the system frame back. The bar's height is `--titlebar-h`, 0 elsewhere; `pt-safe` includes it.
 
-`taskbar.rs`: Windows 11 has no API to add to the taskbar, so the song card is a separate no-activate topmost window (`/mini?bar=1`) that a thread keeps over the taskbar every 250 ms. It hides for full-screen apps, an auto-hidden or vertical taskbar, and when nothing plays. The card has no box of its own: `taskbar.rs` reads whether the taskbar is light (`SystemUsesLightTheme`) and sets `data-bar`. Its wave (`mini/bars.ts`) comes from the player's window over the `rii-bars` BroadcastChannel, sent only while the card asks for it.
+`taskbar.rs`: Windows 11 has no API to add to the taskbar, so the song card is a separate no-activate topmost window (`/mini?bar=1`) that a thread keeps over the taskbar every 250 ms. It hides for full-screen apps, an auto-hidden or vertical taskbar, and when nothing plays. The card has no box of its own: `taskbar.rs` reads whether the taskbar is light (`SystemUsesLightTheme`) and sets `data-bar`. Its wave (`mini/bars.ts`) comes from the player's window over the `rii-bars` BroadcastChannel, sent only while the card asks for it. With "Lyrics on the taskbar" (`taskbar_lyrics` in the shell's config) the card is wider; `mini/line.ts` gets the lines and the position the same way, and the card keeps the time itself.
 
 ## Videos (BETA)
 

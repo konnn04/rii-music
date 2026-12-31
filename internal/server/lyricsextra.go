@@ -84,6 +84,10 @@ func (s *Server) handleLyricsRomaji(w http.ResponseWriter, r *http.Request) {
 	// Kana somewhere: Japanese. Without it, kanji-only lines are Chinese.
 	if hasKana(strings.Join(lines, "\n")) {
 		for i, x := range lines {
+			if ro := l.readings[x]; ro != "" { // written by a person
+				out[i] = ro
+				continue
+			}
 			ro, err := romanize(x)
 			if err != nil {
 				s.internalError(w, r, err)

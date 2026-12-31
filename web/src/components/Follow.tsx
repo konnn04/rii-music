@@ -48,16 +48,16 @@ export function ArtistAvatar({ a, size }: { a: Pick<FollowedArtist, "coverTrackI
 }
 
 /** A followed artist in the sidebar. */
-export function FollowedRow({ a, active }: { a: FollowedArtist; active: boolean }) {
+export function FollowedRow({ a, active, compact }: { a: FollowedArtist; active: boolean; compact?: boolean }) {
   return (
     <Link
       to="/artist/$name"
       params={{ name: a.name }}
       aria-current={active ? "page" : undefined}
-      className={`focus-ring state-layer flex h-14 w-full items-center gap-3 rounded-control px-2 text-left ${active ? "bg-surface-2" : ""}`}
+      className={`focus-ring state-layer flex h-14 w-full items-center gap-3 rounded-control text-left ${compact ? "justify-center" : "px-2"} ${active ? "bg-surface-2" : ""}`}
     >
       <ArtistAvatar a={a} size={40} />
-      <span className="min-w-0">
+      <span className={compact ? "sr-only" : "min-w-0"}>
         <span className="block truncate text-label">{a.name}</span>
         <span className="block truncate text-caption text-fg-muted">
           {a.trackCount ? tn("common.songs", a.trackCount) : t("ui.follow.artist")}

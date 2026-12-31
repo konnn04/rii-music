@@ -31,13 +31,14 @@ export function Row({ label, hint, tip, children }: { label: string; hint?: stri
   );
 }
 
-export function Toggle({ label, hint, tip, on, set }: { label: string; hint?: string; tip?: string; on: boolean; set: (v: boolean) => void }) {
+export function Toggle({ label, badge, hint, tip, on, set }: { label: string; badge?: string; hint?: string; tip?: string; on: boolean; set: (v: boolean) => void }) {
   const id = useId();
   return (
     <div className="flex items-center gap-4 py-4">
       <div className="min-w-0 flex-1">
         <div className="text-body">
           <span id={id}>{label}</span>
+          {badge && <span className="ml-2 rounded-xs bg-accent-soft px-1.5 py-0.5 text-overline text-accent">{badge}</span>}
           {tip && <Tip label={label} className="ml-1">{tip}</Tip>}
         </div>
         {hint && <div className="text-body-sm text-fg-muted">{hint}</div>}

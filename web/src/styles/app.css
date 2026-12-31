@@ -57,6 +57,37 @@
     content-visibility: auto;
     contain-intrinsic-size: auto 220px;
   }
+  /* Volume: the slider opens on hover (always there on touch screens). */
+  @media (hover: hover) {
+    .vol-slider {
+      width: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: width 220ms var(--ease-out), opacity 160ms;
+    }
+    .vol:is(:hover, [data-held], :has(.vol-slider :focus-visible)) .vol-slider {
+      width: 104px;
+      padding: 0 4px;
+      opacity: 1;
+    }
+    /* Side panel: lyric buttons, album and genre only while the mouse is moving over it. */
+    .np-panel .np-reveal {
+      transition: opacity 250ms;
+    }
+    .np-panel:is(:not(:hover), [data-idle]):not(:has(.np-reveal :focus-visible)) .np-reveal {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .np-more {
+      display: grid;
+      grid-template-rows: 1fr;
+      transition: grid-template-rows 260ms var(--ease-out), opacity 200ms;
+    }
+    .np-panel:not(:hover) .np-more {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+  }
   .cv-row {
     content-visibility: auto;
     contain-intrinsic-size: auto 56px;

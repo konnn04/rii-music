@@ -21,6 +21,8 @@ import { PlayerStudio } from "@/studio/PlayerStudio";
 import { StudioPanel } from "@/studio/StudioPanel";
 import { useApplyTheme } from "@/studio/themes";
 import { Tooltip } from "../ui/Tooltip";
+import { Kbd } from "../ui/Kbd";
+import { toggleSidebar, useSidebar } from "@/lib/sidebar";
 import { t, tn, syncLang } from "@/i18n";
 import { useBranding } from "@/lib/branding";
 import { Onboarding } from "@/pages/Onboarding";
@@ -188,6 +190,8 @@ function hasTrackDrag(dt: DataTransfer | null): boolean {
 function Sidebar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const desktop = useIsDesktop();
+  const collapsed = useSidebar((s) => s.collapsed);
+  const wide = desktop && !collapsed; // tablets always get the icons
   const jobs = useActiveJobs();
   const playlists = usePlaylists();
   const navigate = useNavigate();
@@ -246,13 +250,26 @@ function Sidebar() {
 
   return (
     <aside
-      className="hidden w-[var(--spacing-sidebar-collapsed)] shrink-0 flex-col gap-2 md:flex lg:w-[var(--spacing-sidebar)]"
+      className={`hidden shrink-0 flex-col gap-2 transition-[width] duration-base ease-out md:flex ${wide ? "w-[var(--spacing-sidebar)]" : "w-[var(--spacing-sidebar-collapsed)]"}`}
       aria-label={t("common.nav.sidebar")}
     >
       <nav className="flex flex-col gap-1 rounded-card bg-surface-1 p-2" aria-label={t("common.nav.mainNav")}>
-        <div className="mb-1 hidden h-12 items-center gap-2 px-3 lg:flex">
-          <img src={brand.logoUrl} alt="" className="size-7 rounded-xs object-contain" />
-          <span className="truncate text-title-3 tracking-tight">{brand.name}</span>
+        <div className={`mb-1 hidden h-12 items-center gap-2 lg:flex ${wide ? "pl-3" : "justify-center"}`}>
+          {wide && (
+            <>
+              <img src={brand.logoUrl} alt="" className="size-7 rounded-xs object-contain" />
+              <span className="min-w-0 flex-1 truncate text-title-3 tracking-tight">{brand.name}</span>
+            </>
+          )}
+          <IconButton
+            icon="sidebar"
+            label={t(wide ? "common.nav.collapse" : "common.nav.expand")}
+            shortcut="Ctrl+B"
+            aria-expanded={wide}
+            onClick={toggleSidebar}
+            size={20}
+            className="!size-10"
+          />
         </div>
         {nav.filter((n) => !n.admin || isAdmin).map((n) => {
           const on = isActive(pathname, n.to);
@@ -262,35 +279,37 @@ function Sidebar() {
               to={n.to}
               aria-current={on ? "page" : undefined}
               aria-label={label(n.key)}
-              className={`focus-ring state-layer relative flex h-11 items-center justify-center gap-3 rounded-control px-3 text-label lg:justify-start ${
+              className={`focus-ring state-layer relative flex h-11 items-center gap-3 overflow-hidden rounded-control px-3 text-label ${wide ? "" : "justify-center"} ${
                 on ? "bg-accent-soft text-fg" : "text-fg-muted hover:text-fg"
               } ${n.header || n.account ? "lg:hidden" : ""}`}
             >
               <Icon name={n.icon} className={on ? "text-accent" : ""} />
-              <span className="hidden truncate lg:inline">{label(n.key)}</span>
+              {wide && <span className="truncate">{label(n.key)}</span>}
               {n.to === "/downloads" && jobs > 0 && (
-                <span className="absolute right-1 top-1 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] font-semibold leading-4 text-fg-on-accent lg:static lg:ml-auto lg:min-w-5 lg:text-caption lg:leading-5">
+                <span className="absolute right-1 top-1 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] font-semibold leading-4 text-fg-on-accent">
                   {jobs}
                 </span>
               )}
             </Link>
           );
-          return desktop ? link : <Tooltip key={n.to} content={label(n.key)} side="right">{link}</Tooltip>;
+          return wide ? link : <Tooltip key={n.to} content={label(n.key)} side="right">{link}</Tooltip>;
         })}
       </nav>
       <section className="hidden min-h-0 flex-1 flex-col rounded-card bg-surface-1 p-2 lg:flex" aria-label="Playlist">
-        <div className="flex h-11 items-center justify-between px-3">
-          <span className="text-overline uppercase text-fg-subtle">{t("common.nav.playlists")}</span>
-          <IconButton icon="plus" label={t("common.nav.newPlaylist")} onClick={() => openDialog({ kind: "newPlaylist" })} size={20} className="-mr-2 size-9" />
+        <div className={`flex h-11 shrink-0 items-center ${wide ? "justify-between px-3" : "justify-center"}`}>
+          {wide && <span className="truncate text-overline uppercase text-fg-subtle">{t("common.nav.playlists")}</span>}
+          <IconButton icon="plus" label={t("common.nav.newPlaylist")} onClick={() => openDialog({ kind: "newPlaylist" })} size={20} className={wide ? "-mr-2 size-9" : "size-9"} />
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className={`min-h-0 flex-1 overflow-y-auto overflow-x-hidden ${wide ? "" : "no-scrollbar"}`}>
           {playlists.data?.map((p) => {
             const on = pathname === `/playlist/${p.id}`;
             const canDrop = p.kind === "manual" || p.id === "liked";
             const isOver = canDrop && dropTargetId === p.id;
-            return (
+            const name = p.id === "liked" ? t("common.nav.liked") : p.name;
+            const row = (
               <button
                 key={p.id}
+                aria-label={wide ? undefined : name}
                 onClick={() => navigate({ to: "/playlist/$id", params: { id: p.id } })}
                 onDragOver={
                   canDrop
@@ -312,7 +331,7 @@ function Sidebar() {
                     : undefined
                 }
                 onDrop={canDrop ? (e) => void handleDrop(e, p) : undefined}
-                className={`focus-ring state-layer flex h-14 w-full items-center gap-3 rounded-control px-2 text-left transition-colors ${
+                className={`focus-ring state-layer flex h-14 w-full items-center gap-3 rounded-control text-left transition-colors ${wide ? "px-2" : "justify-center"} ${
                   isOver
                     ? "bg-accent-soft ring-2 ring-inset ring-accent"
                     : canDrop && draggingTracks
@@ -329,22 +348,27 @@ function Sidebar() {
                 ) : (
                   <Collage ids={p.coverTrackIds} size={40} rounded="rounded-xs" />
                 )}
-                <span className="min-w-0">
-                  <span className="block truncate text-label">{p.id === "liked" ? t("common.nav.liked") : p.name}</span>
+                {wide && <span className="min-w-0">
+                  <span className="block truncate text-label">{name}</span>
                   <span className="block truncate text-caption text-fg-muted">
                     {p.kind === "smart" ? t("common.nav.smart") + " · " : ""}
                     {tn("common.songs", p.trackCount)}
                   </span>
-                </span>
+                </span>}
               </button>
             );
+            return wide ? row : <Tooltip key={p.id} content={name} side="right">{row}</Tooltip>;
           })}
-          <div className="mt-2 flex h-11 items-center px-3">
-            <span className="text-overline uppercase text-fg-subtle">{t("ui.follow.sidebar")}</span>
-          </div>
-          {follows.data?.length ? (
-            follows.data.map((a) => <FollowedRow key={a.key} a={a} active={samePath(pathname, `/artist/${a.name}`)} />)
+          {wide ? (
+            <div className="mt-2 flex h-11 items-center px-3">
+              <span className="truncate text-overline uppercase text-fg-subtle">{t("ui.follow.sidebar")}</span>
+            </div>
           ) : (
+            !!follows.data?.length && <div className="mx-3 my-2 h-px bg-line" />
+          )}
+          {follows.data?.length ? (
+            follows.data.map((a) => <FollowedRow key={a.key} a={a} compact={!wide} active={samePath(pathname, `/artist/${a.name}`)} />)
+          ) : wide && (
             <p className="px-3 pb-2 text-caption text-fg-subtle">{t("ui.follow.sidebarEmpty")}</p>
           )}
         </div>
@@ -389,8 +413,9 @@ function TopBar() {
           }}
           placeholder={t("common.nav.searchPlaceholder")}
           aria-label={t("common.nav.search")}
-          className="input h-11 w-full !rounded-full pl-10"
+          className="input peer h-11 w-full !rounded-full !pl-10 !pr-12"
         />
+        <Kbd className="pointer-events-none absolute right-4 top-1/2 !h-6 !min-w-6 -translate-y-1/2 !text-[13px] peer-focus:opacity-0 peer-[:not(:placeholder-shown)]:opacity-0">/</Kbd>
       </form>
       {/* The desktop app has these in its title bar. */}
       {!frame && (

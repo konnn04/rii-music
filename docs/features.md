@@ -13,7 +13,9 @@
 - Sleep timer: 5–90 minutes with a fade-out, or "at the end of this song".
 - Sound settings on the device: 10-band EQ with presets, bass boost, exciter, headphone crossfeed, stereo width, limiter.
 - Visuals: bass-reactive background, 12 accent colours or the cover's colour, cover transition from the mini player to Now Playing.
+- **Video** (BETA, Settings → Playback, off by default): the full player shows the song's music video when one with the same recording is found, small or filling the screen. The music is still the downloaded file; the video is only streamed, through the server.
 - Lite mode (Settings → Appearance): fewer effects (no bass pulse, blur, cover transition, most animations) so weak devices play smoothly; on automatically for low-end hardware, reduced-motion devices, or when frames drop during playback.
+- The sidebar can shrink to its icons (`Ctrl+B`), remembered on the device.
 - Right-click (or long-press) any card on Home or in the Library: play, shuffle, play next, add to the queue, add to a playlist.
 - On phones and tablets the page always opens at 100 % volume (the hardware buttons control it); computers keep the last volume. UI scale setting on phones.
 

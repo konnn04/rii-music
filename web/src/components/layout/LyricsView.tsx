@@ -119,7 +119,7 @@ function LyricsBar({ sub, onTools }: { sub: SubLines; onTools?: () => void }) {
   const set = useSetPrefs();
   if (!onTools && !sub.error && !sub.loading) return null;
   return (
-    <div className="rp-lyrics-bar flex shrink-0 items-center justify-end gap-1 px-3 pt-2">
+    <div className="rp-lyrics-bar relative z-[1] flex shrink-0 items-center justify-end gap-1 px-3 pt-2">
       {sub.error && (
         <button className="focus-ring mr-auto flex min-w-0 items-center gap-1.5 rounded-full bg-black/25 px-3 py-1.5 text-left text-caption text-warning" onClick={sub.retry} title={t("common.retry")}>
           <Icon name="alert" size={14} />
@@ -129,7 +129,7 @@ function LyricsBar({ sub, onTools }: { sub: SubLines; onTools?: () => void }) {
       )}
       {sub.loading && !sub.error && <Icon name="loader" size={16} className="mr-1 text-np-fg-muted" />}
       {onTools && (
-        <>
+        <div className="np-reveal flex gap-1">
           <Pill icon="translate" label={t(p.translate ? "studio.translateOff" : "studio.translateOn")} on={p.translate} onClick={() => set({ translate: !p.translate })} />
           {sub.japanese && (
             <Pill label={t(p.romaji ? "studio.romajiOff" : "studio.romajiOn")} on={p.romaji} onClick={() => set({ romaji: !p.romaji })}>
@@ -138,7 +138,7 @@ function LyricsBar({ sub, onTools }: { sub: SubLines; onTools?: () => void }) {
           )}
           <Pill icon="sparkles" label={t("studio.open")} onClick={() => openStudioPanel()} />
           <Pill icon="sliders" label={t("player.lyrics.tools")} onClick={onTools} />
-        </>
+        </div>
       )}
     </div>
   );

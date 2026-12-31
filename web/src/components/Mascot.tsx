@@ -61,24 +61,22 @@ export function Mascot() {
   const [busy, setBusy] = useState(false);
   const [stageUp, setStageUp] = useState<number | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const prevPlaying = useRef(playing);
   const navigate = useNavigate();
   const tz = new Date().getTimezoneOffset();
-  const today = useQuery({ queryKey: ["stats", 1, tz], queryFn: () => api<Stats>(`/api/stats?days=1&tz=${tz}`), staleTime: 60_000 });
   const week = useQuery({ queryKey: ["stats", 7, tz], queryFn: () => api<Stats>(`/api/stats?days=7&tz=${tz}`), staleTime: 60_000, enabled: open });
   const streak = useQuery({ queryKey: ["streak", tz], queryFn: () => api<Streak>(`/api/streak?tz=${tz}`), staleTime: 60_000 });
   const { refetch: refetchStreak } = streak;
   const name = me?.name || "";
-  const minutes = today.data?.totalMinutes ?? 0;
   const st = streak.data;
+  const minutes = st?.todayMinutes ?? 0;
   const stage = st?.stage ?? 0;
 
+  // The player reports the minutes every few seconds while a song plays.
   useEffect(() => {
-    if (prevPlaying.current && !playing) {
-      void refetchStreak();
-    }
-    prevPlaying.current = playing;
-  }, [playing, refetchStreak]);
+    const update = () => void refetchStreak();
+    window.addEventListener("rii:listened", update);
+    return () => window.removeEventListener("rii:listened", update);
+  }, [refetchStreak]);
 
   useEffect(() => {
     if (!open) return;
@@ -191,12 +189,13 @@ export function Mascot() {
                 >
                   <span aria-hidden>🔥</span>
                   <span>{tn("mascot.streak.days", st.current)}</span>
+                  {!st.todayDone && <span className="tabular">· {t("mascot.streak.today", { n: minutes, goal: st.goalMinutes })}</span>}
                   {st.todayDone && <Icon name="check" size={12} className="text-success" />}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-caption text-fg-muted">
                   <span aria-hidden>🔥</span>
-                  <span>{t("mascot.streak.start")}</span>
+                  <span className="tabular">{playing || minutes > 0 ? t("mascot.streak.today", { n: minutes, goal: st.goalMinutes }) : t("mascot.streak.start")}</span>
                 </span>
               ))}
           </div>

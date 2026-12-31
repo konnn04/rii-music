@@ -1,0 +1,60 @@
+/* Wave: a sea that rises with the music. The spectrum draws the water line. */
+.rp {
+  background: #04121f;
+  --lyric-on: #e9fbff;
+  --lyric-glow: #56d4ff;
+  --np-accent: #63d8ff;
+  --np-fg-muted: #a9cfe0;
+}
+.rp-backdrop {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -6;
+  background:
+    radial-gradient(50% 40% at 72% 12%, rgb(190 240 255 / 0.2), transparent 70%),
+    linear-gradient(180deg, rgb(4 18 31 / 0.72), rgb(6 52 84 / 0.82) 60%, rgb(4 28 48 / 0.96));
+}
+.rp-backdrop::before,
+.rp-backdrop::after {
+  content: "";
+  position: absolute;
+  left: -100%;
+  right: 0;
+  bottom: -2%;
+  height: 22%;
+  background: #0a5a8a;
+  opacity: 0.45;
+  /* One wave, repeated: 600 px wide */
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 300' preserveAspectRatio='none'%3E%3Cpath d='M0 60C100 10 200 10 300 60S500 110 600 60V300H0Z'/%3E%3C/svg%3E") 0 100% / 600px 100% repeat-x;
+  transform: translate3d(0, calc(var(--beat, 0) * -14px + (1 - var(--energy, 0)) * 26%), 0);
+  /* In steps: about 30 pictures a second, not one for every frame of a fast screen. */
+  animation: sea 15s steps(450) infinite;
+}
+.rp-backdrop::after {
+  height: 16%;
+  background: #1390c4;
+  opacity: 0.35;
+  mask-size: 420px 100%;
+  animation: sea-back 11s steps(330) infinite;
+}
+.rp-wave {
+  --wave-style: line;
+  --wave-color: #8be9ff;
+  display: block;
+  height: 17%;
+  opacity: 0.85;
+}
+.rp-disc {
+  border-radius: 46% 54% 52% 48% / 52% 46% 54% 48%;
+  animation: drop 9s steps(36) infinite;
+  box-shadow: 0 30px 80px rgb(0 30 60 / 0.7), 0 0 40px rgb(86 212 255 / 0.45);
+}
+.rp-stage { animation: bob 7s ease-in-out infinite; will-change: transform; }
+@keyframes sea { to { translate: 600px 0; } }
+@keyframes sea-back { from { translate: 420px 0; } to { translate: 0 0; } }
+@keyframes bob { 50% { transform: translateY(-10px); } }
+@keyframes drop {
+  33% { border-radius: 56% 44% 45% 55% / 46% 56% 44% 54%; }
+  66% { border-radius: 48% 52% 57% 43% / 56% 48% 52% 44%; }
+}

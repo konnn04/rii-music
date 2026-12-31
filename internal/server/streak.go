@@ -30,7 +30,8 @@ type Streak struct {
 
 func (s *Server) streakFor(uid string, tzMin int) (Streak, error) {
 	loc := time.FixedZone("client", -tzMin*60)
-	rows, err := s.db.Query(`SELECT started_at, played_ms FROM listen_events WHERE user_id = ?`, uid)
+	rows, err := s.db.Query(`SELECT started_at, played_ms FROM listen_events WHERE user_id = ?
+		UNION ALL SELECT started_at, played_ms FROM listen_progress WHERE user_id = ?`, uid, uid)
 	if err != nil {
 		return Streak{}, err
 	}

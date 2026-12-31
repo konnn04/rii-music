@@ -50,6 +50,30 @@ Files: `follows.go`, migration 0003.
 
 Shared LRCLIB result per track plus per-user choices; resolution order is mine > community (≥ 2 users picked the same LRCLIB id) > automatic.
 
+**Word timing** (`wordtiming.go`, `GET …/lyrics/words`). An estimate from the audio, not a trained aligner: ffmpeg decodes to stereo, the voice is taken as what is in the centre, drums are masked (median filters in time and frequency), and an onset curve marks new syllables. For each line a DP places word starts on onsets while keeping durations close to what the syllables suggest. Results are cached in `lyrics_words` by a hash of the lyrics; bump `wordTimingVersion` when the method changes. The client (`web/src/lyrics/`) falls back to an even spread when it fails.
+
+**Translation and romaji** (`lyricsextra.go`, `romaji.go`). Translations are cached by lyrics hash, language and service (per user for AI and LibreTranslate); keys are AES-GCM encrypted in `user_secrets` and never returned. Addresses users enter may not point into the private network unless they are admins or the app runs in local mode. Romaji uses kagome with the IPA dictionary (about +12 MB).
+
+**Double lyrics** (`lyricsdouble.go`). Some LRCLIB files hold a Japanese song twice, as written and in romaji, with the same time stamps. `mergeRomaji` (applied whenever lyrics are read; the stored text is untouched) recognises the romaji lines by comparing them with the reading of the Japanese line at that moment, drops them, and hands them to the romaji endpoint, which prefers them to its own transliteration.
+
+**Drawing.** `SungLine` writes `--p` and `data-s` on each word every frame, outside React. Measured words ease out (they flash on with the voice, then settle; `data-sung`), evenly spread ones move at constant speed; `lyrics/fx.css` turns them into the effect.
+
+## Player themes
+
+`web/src/studio/`: `PlayerStudio` is the full player, themes are style sheets (`themes/*.css` built in, the user's in settings as `playerThemes`). `css.ts` parses a theme, drops rules that load addresses, rewrites `.rp` to `:scope` and wraps the rest in `@scope (.rp)`. `Backdrop.tsx` draws everything behind Now Playing (blurred cover, shade, glow) on one canvas 64 pixels wide and stretches it; `Pulse.ts` moves it with the music some 35 times a second. A CSS `blur()` or see-through layers over the whole window, changed every frame, fill an integrated graphics chip: animate only `transform` and `opacity`, of few layers, and in steps when they cover the window. The hooks in [themes.md](themes.md) are a contract with saved themes: don't rename them.
+
+## Desktop window and taskbar (Windows)
+
+`frame.rs`: the window has no system frame; `TitleBar.tsx` (and the setup page) draw it, and calling `frame_state` claims it. A page that doesn't within 4 s of loading, such as an older server's web app, gets the system frame back. The bar's height is `--titlebar-h`, 0 elsewhere; `pt-safe` includes it.
+
+`taskbar.rs`: Windows 11 has no API to add to the taskbar, so the song card is a separate no-activate topmost window (`/mini?bar=1`) that a thread keeps over the taskbar every 250 ms. It hides for full-screen apps, an auto-hidden or vertical taskbar, and when nothing plays. The card has no box of its own: `taskbar.rs` reads whether the taskbar is light (`SystemUsesLightTheme`) and sets `data-bar`. Its wave (`mini/bars.ts`) comes from the player's window over the `rii-bars` BroadcastChannel, sent only while the card asks for it. With "Lyrics on the taskbar" (`taskbar_lyrics` in the shell's config) the card is wider; `mini/line.ts` gets the lines and the position the same way, and the card keeps the time itself.
+
+## Videos (BETA)
+
+Files: `video.go`, `web/src/studio/Video.tsx`.
+
+Off by default (`video` in the player settings). The sound stays the library file; the video is muted, follows the player's clock (small drift by playback rate, large by seeking) and is never written to disk. YouTube Music uploads usually have only the cover, so `findVideo` searches for the music video and `alignPrints` compares its sound with the song's: that rejects other recordings and gives `sync`, the offset from each point of the song on (an intro or a scene in the middle shifts it). Answers are kept in `ext_cache` under `video<videoVersion>:<trackId>`; bump `videoVersion` when the matching changes. The stream is H.264 up to 720p, proxied like the streaming API, so it uses the server's bandwidth.
+
 ## Share links
 
 `/s/<trackId>-<hmac>`. Signed-out visitors get a 30 s preview (stream-copied by ffmpeg from about 25 % in, cached in `data/previews`). Share pages are `noindex`; only the site root is indexable.
@@ -105,13 +129,13 @@ Files: `genre.go`, `enrich_admin.go`, `stats.go` (radio), `autoplay.go`, `web/sr
 
 Files: `stream.go`.
 
-`GET /api/stream/{videoId}` resolves the best audio format with yt-dlp (`--print` of url, ext, codec, bitrate, duration, title, artist; names refined with YouTube Music `next`), caches the googlevideo URL for 4 h (they last about 6 h and are bound to the server's IP, so clients must go through the proxy), coalesces concurrent lookups of the same video, and proxies the bytes with the client's Range header; a 403/410 from YouTube re-resolves once. A video already in the caller's library is served from disk. Meant for bots; the web app keeps downloading into the library.
+`GET /api/stream/{videoId}` resolves the best audio format with yt-dlp (`--print` of url, ext, codec, bitrate, duration, title, artist; names refined with YouTube Music `next`), caches the googlevideo URL for 4 h (they last about 6 h and are bound to the server's IP, so clients must go through the proxy), coalesces concurrent lookups of the same video, and proxies the bytes with the client's Range header; a new link can answer 403 for its first seconds, so `awaitUpstream` waits for it before it is used, and a later 403/410 re-resolves once. A video already in the caller's library is served from disk. Meant for bots; the web app keeps downloading into the library.
 
 ## Listening streak
 
 Files: `streak.go`, `web/src/components/Mascot.tsx`.
 
-A day counts with at least 10 minutes of listening (`listen_events.played_ms`, days in the client's time zone from `tz`). `current` includes today once done and stays alive through yesterday while today is open (`atRisk`). Vani's stage comes from the best streak (thresholds 0, 3, 7, 14, 30, 60, 100 days) so it never goes down.
+A day counts with at least 10 minutes of listening (`listen_events.played_ms`, days in the client's time zone from `tz`). The song still playing counts too: the player sends its time every 15 seconds of music, on pause and when the page closes (`POST /api/events/progress` → `listen_progress`), and the row goes when the listen is recorded. `current` includes today once done and stays alive through yesterday while today is open (`atRisk`). Vani's stage comes from the best streak (thresholds 0, 3, 7, 14, 30, 60, 100 days) so it never goes down.
 
 ## Lite mode and long lists
 

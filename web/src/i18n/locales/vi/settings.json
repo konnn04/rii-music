@@ -68,7 +68,7 @@
     "seek": "Tua 5 giây",
     "prevNext": "Bài trước / bài sau",
     "mute": "Tắt / bật tiếng",
-    "lyrics": "Lời bài hát toàn màn hình",
+    "lyrics": "Trình phát toàn màn hình",
     "queue": "Hàng đợi"
   },
   "autoDl": {
@@ -186,11 +186,30 @@
     "installing": "Đang tải bản mới, app sẽ tự khởi động lại…",
     "mode": "Chế độ",
     "switchMode": "Đổi chế độ…",
-    "switchConfirm": "Quay lại màn hình chọn chế độ? Nhạc đang phát sẽ dừng; dữ liệu của chế độ Local vẫn được giữ."
+    "switchConfirm": "Quay lại màn hình chọn chế độ? Nhạc đang phát sẽ dừng; dữ liệu của chế độ Local vẫn được giữ.",
+    "taskbar": "Bài đang phát trên taskbar",
+    "taskbarHint": "Thẻ nhỏ nằm trên taskbar Windows, có nút phát. Tự ẩn khi có ứng dụng toàn màn hình.",
+    "taskbarOff": "Tắt",
+    "taskbarLeft": "Bên trái",
+    "taskbarRight": "Cạnh đồng hồ",
+    "taskbarLyrics": "Hiện lời trên taskbar",
+    "taskbarLyricsHint": "Thẻ rộng ra và hiện câu đang hát. Rê chuột vào để thấy tên bài và nút điều khiển."
   },
   "device": {
     "name": "Tên thiết bị này",
     "hint": "Hiện cho các thiết bị khác của bạn khi điều khiển từ xa. Hiện tại: {name}",
-    "saved": "Thiết bị này giờ tên là “{name}”"
+    "saved": "Thiết bị này giờ tên là “{name}”",
+    "title": "Thiết bị này"
+  },
+  "tabs": {
+    "general": "Chung",
+    "playback": "Phát nhạc",
+    "look": "Giao diện",
+    "lyrics": "Lời & karaoke",
+    "library": "Tải & offline",
+    "desktop": "Máy tính",
+    "connect": "Kết nối",
+    "data": "Dữ liệu",
+    "about": "Phím tắt & thông tin"
   }
 }

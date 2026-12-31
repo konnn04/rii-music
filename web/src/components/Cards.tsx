@@ -4,6 +4,7 @@ import { api, type Album, type Artist, type Mix, type Playlist, type Track } fro
 import { usePlayback, usePlayer, type Source } from "@/player/store";
 import { engine } from "@/player/engine";
 import { Collage, Cover } from "./ui/Cover";
+import { DiscCase } from "./ui/DiscCase";
 import { Icon } from "./ui/Icon";
 import { Tooltip } from "./ui/Tooltip";
 import { notify } from "./ui/Toast";
@@ -92,7 +93,9 @@ export function TrackCard({ track, tracks, index, source }: { track: Track; trac
       <div className="group flex w-[140px] shrink-0 snap-start flex-col gap-2 md:-m-2 md:w-auto md:rounded-card md:p-2 md:hover:bg-surface-1">
         <div className="relative">
           <button className="focus-ring block w-full rounded-card text-left" onClick={play} aria-label={t("ui.card.playAria", { title: track.title })}>
-            <Cover trackId={track.id} hasCover={track.hasCover} size="100%" rounded="rounded-card" className="aspect-square !h-auto" />
+            <DiscCase>
+              <Cover trackId={track.id} hasCover={track.hasCover} size="100%" rounded="rounded-card" className="aspect-square !h-auto" />
+            </DiscCase>
           </button>
           <Tooltip content={t("tracks.action.addToQueue")}>
             <button
@@ -133,7 +136,9 @@ export function AlbumCard({ album }: { album: Album }) {
       onOpen={() => navigate({ to: "/album/$artist/$name", params: { artist: album.artist, name: album.name } })}
     >
       <CardFrame to="/album/$artist/$name" params={{ artist: album.artist, name: album.name }} label={t("ui.card.albumAria", { name: album.name })}>
-        <Cover trackId={album.coverTrackId} hasCover={!!album.coverTrackId} size="100%" rounded="rounded-card" className="aspect-square !h-auto" />
+        <DiscCase>
+          <Cover trackId={album.coverTrackId} hasCover={!!album.coverTrackId} size="100%" rounded="rounded-card" className="aspect-square !h-auto" />
+        </DiscCase>
         <div className="min-w-0">
           <div className="truncate text-label">{album.name}</div>
           <div className="truncate text-body-sm text-fg-muted">{album.artist || t("ui.card.variousArtists")}</div>
@@ -181,7 +186,9 @@ export function PlaylistCard({ p }: { p: Playlist }) {
             <Icon name="heart-filled" size={48} />
           </div>
         ) : (
-          <Collage ids={p.coverTrackIds} size="100%" className="aspect-square !h-auto" />
+          <DiscCase>
+            <Collage ids={p.coverTrackIds} size="100%" className="aspect-square !h-auto" />
+          </DiscCase>
         )}
         <div className="min-w-0">
           <div className="truncate text-label">{displayName}</div>
@@ -208,7 +215,9 @@ export function MixCard({ mix, i }: { mix: Mix; i: number }) {
     <CollectionContextMenu load={() => Promise.resolve(mix.tracks)} source={src}>
       <div className="group flex w-[160px] shrink-0 snap-start flex-col gap-2 md:-m-2 md:w-auto md:rounded-card md:p-2 md:hover:bg-surface-1">
         <button className="focus-ring relative rounded-card" onClick={play} aria-label={t("ui.card.playAria", { title: mixName })}>
-          <Collage ids={mix.tracks.filter((tr) => tr.hasCover).map((tr) => tr.id)} size="100%" className="aspect-square !h-auto" />
+          <DiscCase>
+            <Collage ids={mix.tracks.filter((tr) => tr.hasCover).map((tr) => tr.id)} size="100%" className="aspect-square !h-auto" />
+          </DiscCase>
           <span
             className="absolute left-2 top-2 rounded-xs px-2 py-0.5 text-overline uppercase"
             style={{ background: `hsl(${hue} 60% 74%)`, color: "#0E0F12" }}

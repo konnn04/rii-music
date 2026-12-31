@@ -3,41 +3,17 @@ import { useQuery } from "@tanstack/react-query";
 import { api, type Lyrics } from "@/lib/api";
 import { queryClient, useLyrics } from "@/lib/queries";
 import { useViewTime, useViewTrack, ctl } from "@/player/view";
+import { activeIndex, parseLRC, useFxName, useLineWords, usePlayerPrefs, useSetPrefs, useSubLines, type SubLines } from "@/lyrics/words";
+import { SungLine } from "@/lyrics/SungLine";
+import { openStudioPanel, useStudio } from "@/studio/state";
 import { fmtTime } from "@/lib/format";
 import { t } from "@/i18n";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
-import { Icon } from "../ui/Icon";
+import { Icon, type IconName } from "../ui/Icon";
+import { Tooltip } from "../ui/Tooltip";
 import { toast } from "../ui/Toast";
 import { useNet } from "@/player/net";
-
-export type Line = { t: number; text: string };
-
-export function parseLRC(lrc: string): Line[] {
-  const out: Line[] = [];
-  let offset = 0;
-  for (const raw of lrc.split(/\r?\n/)) {
-    const off = raw.match(/^\[offset:\s*([+-]?\d+)\]/i);
-    if (off) offset = parseInt(off[1], 10) / 1000;
-    const stamps = [...raw.matchAll(/\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?\]/g)];
-    if (!stamps.length) continue;
-    const text = raw.replace(/\[[^\]]*\]/g, "").trim();
-    for (const m of stamps) {
-      const frac = m[3] ? parseInt(m[3], 10) / Math.pow(10, m[3].length) : 0;
-      out.push({ t: parseInt(m[1], 10) * 60 + parseInt(m[2], 10) + frac - offset, text });
-    }
-  }
-  return out.sort((a, b) => a.t - b.t);
-}
-
-export function activeIndex(lines: Line[], at: number) {
-  let active = -1;
-  for (let i = 0; i < lines.length; i++) {
-    if (lines[i].t <= at + 0.15) active = i;
-    else break;
-  }
-  return active;
-}
 
 /** The synced line playing now (for the cover view), or null. */
 export function useLyricLine(): string | null {
@@ -52,13 +28,15 @@ export function useLyricLine(): string | null {
 
 type Tab = "offset" | "search" | "paste";
 
-/** Synced lyrics: current line bright, others dim; auto-scroll; tap a line to seek there. */
+/** Synced lyrics: the current line follows the singer, others dim; auto-scroll; tap a line to seek there. */
 export function LyricsView({ size = "md", className = "" }: { size?: "md" | "lg"; className?: string }) {
   const track = useViewTrack(); // the song on the bar: this device or the one being remote-controlled
   const { data, isLoading, isError, refetch } = useLyrics(track?.id);
+  const sub = useSubLines(track?.id, data);
   const serverDown = useNet((n) => n.serverDown);
   const offline = serverDown || !navigator.onLine;
-  const [tools, setTools] = useState<Tab | null>(null);
+  const [picked, setTools] = useState<Tab | null>(null);
+  const asked = useStudio((s) => s.lyricsTools) && size === "lg";
 
   if (!track) return <Center>{t("player.lyrics.nothingPlaying")}</Center>;
   if (isLoading)
@@ -86,16 +64,11 @@ export function LyricsView({ size = "md", className = "" }: { size?: "md" | "lg"
     );
 
   const empty = !data || data.source === "none" || (!data.synced && !data.plain);
-  const gear = (
-    <button
-      className="focus-ring absolute right-2 top-2 z-10 flex size-10 items-center justify-center rounded-full bg-black/20 text-np-fg-muted backdrop-blur transition-opacity duration-200 hover:text-fg [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:hover:opacity-100 focus-visible:opacity-100"
-      aria-label={t("player.lyrics.tools")}
-      onClick={() => setTools("offset")}
-    >
-      <Icon name="sliders" size={20} />
-    </button>
-  );
-
+  const tools = picked ?? (asked ? (empty ? "search" : "offset") : null);
+  const closeTools = () => {
+    setTools(null);
+    useStudio.setState({ lyricsTools: false });
+  };
   let body;
   if (empty) {
     body = (
@@ -114,21 +87,77 @@ export function LyricsView({ size = "md", className = "" }: { size?: "md" | "lg"
       </div>
     );
   } else if (data.synced) {
-    body = <Synced lrc={data.synced} offsetMs={data.offsetMs} size={size} />;
+    body = <Synced trackId={track.id} lyrics={data} size={size} sub={sub} />;
   } else {
     body = (
-      <div className={`h-full overflow-y-auto px-6 py-8 ${size === "lg" ? "text-lyric-sm" : "text-title-3"} whitespace-pre-line text-fg`}>
+      <div className={`rp-scroll h-full overflow-y-auto px-6 py-8 ${size === "lg" ? "text-lyric-sm" : "text-title-3"} text-fg`}>
         <p className="mb-6 text-caption uppercase tracking-wider text-np-fg-muted">{t("player.lyrics.unsynced")}</p>
-        {data.plain}
+        {data.plain.split(/\r?\n/).map((l, i) => (
+          <div key={i} className="rp-line min-h-[1.2em] py-0.5">
+            {l}
+            <Under sub={sub} i={i} />
+          </div>
+        ))}
       </div>
     );
   }
   return (
-    <div className={`relative h-full min-h-0 ${className}`}>
-      {!empty && gear}
-      {body}
-      {tools && <LyricsTools tab={tools} setTab={setTools} lyrics={data} onClose={() => setTools(null)} />}
+    <div className={`relative flex h-full min-h-0 flex-col ${className}`}>
+      {!empty && <LyricsBar sub={sub} onTools={size === "lg" ? undefined : () => setTools("offset")} />}
+      <div className="min-h-0 flex-1">{body}</div>
+      {tools && <LyricsTools tab={tools} setTab={setTools} lyrics={data} onClose={closeTools} />}
     </div>
+  );
+}
+
+/**
+ * Lyric buttons: translation, romaji, look, timing / other lyrics. The full
+ * player has them in its own menu (no `onTools`): only the translation's state shows.
+ */
+function LyricsBar({ sub, onTools }: { sub: SubLines; onTools?: () => void }) {
+  const p = usePlayerPrefs();
+  const set = useSetPrefs();
+  if (!onTools && !sub.error && !sub.loading) return null;
+  return (
+    <div className="rp-lyrics-bar relative z-[1] flex shrink-0 items-center justify-end gap-1 px-3 pt-2">
+      {sub.error && (
+        <button className="focus-ring mr-auto flex min-w-0 items-center gap-1.5 rounded-full bg-black/25 px-3 py-1.5 text-left text-caption text-warning" onClick={sub.retry} title={t("common.retry")}>
+          <Icon name="alert" size={14} />
+          <span className="line-clamp-2 min-w-0">{sub.error}</span>
+          <Icon name="retry" size={14} />
+        </button>
+      )}
+      {sub.loading && !sub.error && <Icon name="loader" size={16} className="mr-1 text-np-fg-muted" />}
+      {onTools && (
+        <div className="np-reveal flex gap-1">
+          <Pill icon="translate" label={t(p.translate ? "studio.translateOff" : "studio.translateOn")} on={p.translate} onClick={() => set({ translate: !p.translate })} />
+          {sub.japanese && (
+            <Pill label={t(p.romaji ? "studio.romajiOff" : "studio.romajiOn")} on={p.romaji} onClick={() => set({ romaji: !p.romaji })}>
+              あA
+            </Pill>
+          )}
+          <Pill icon="sparkles" label={t("studio.open")} onClick={() => openStudioPanel()} />
+          <Pill icon="sliders" label={t("player.lyrics.tools")} onClick={onTools} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Pill({ icon, label, on, onClick, children }: { icon?: IconName; label: string; on?: boolean; onClick: () => void; children?: React.ReactNode }) {
+  return (
+    <Tooltip content={label}>
+      <button
+        aria-label={label}
+        aria-pressed={on}
+        onClick={onClick}
+        className={`focus-ring flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-label transition-colors duration-fast ${
+          on ? "bg-np-accent text-np-on-accent" : "bg-white/10 text-fg hover:bg-white/20"
+        }`}
+      >
+        {icon ? <Icon name={icon} size={18} /> : children}
+      </button>
+    </Tooltip>
   );
 }
 
@@ -136,12 +165,34 @@ function Center({ children }: { children: React.ReactNode }) {
   return <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-body text-np-fg-muted">{children}</div>;
 }
 
-function Synced({ lrc, offsetMs, size }: { lrc: string; offsetMs: number; size: "md" | "lg" }) {
-  const lines = useMemo(() => parseLRC(lrc), [lrc]);
+/** Romaji and translation under a line. */
+export function Under({ sub, i }: { sub: SubLines; i: number }) {
+  const ro = sub.romaji?.[i];
+  const tr = sub.translation?.[i];
+  if (!ro && !tr) return null;
+  return (
+    <>
+      {ro && <span className="rp-romaji mt-0.5 block text-[0.55em] font-medium leading-snug tracking-normal opacity-80">{ro}</span>}
+      {tr && <span className="rp-translation mt-0.5 block text-[0.58em] font-medium leading-snug tracking-normal opacity-70">{tr}</span>}
+    </>
+  );
+}
+
+function Synced({ trackId, lyrics, size, sub }: { trackId: string; lyrics: Lyrics; size: "md" | "lg"; sub: SubLines }) {
+  const lines = useMemo(() => parseLRC(lyrics.synced), [lyrics.synced]);
+  const offsetSec = lyrics.offsetMs / 1000;
   const { position } = useViewTime();
   const box = useRef<HTMLDivElement>(null);
   const userScrollUntil = useRef(0);
-  const active = activeIndex(lines, position + offsetMs / 1000);
+  const active = activeIndex(lines, position + offsetSec);
+  const fx = useFxName();
+  const wordsOf = useLineWords(trackId, lyrics, lines);
+  // Same array while the line lasts: SungLine keeps its elements.
+  const all = useRef(wordsOf);
+  all.current = wordsOf;
+  const probe = active >= 0 ? wordsOf(active) : [];
+  const stamp = probe.length ? `${probe.length}:${probe[0].s}:${probe[probe.length - 1].e}` : "";
+  const words = useMemo(() => (active >= 0 ? all.current(active) : []), [active, stamp, lines]);
 
   useEffect(() => {
     if (Date.now() < userScrollUntil.current) return;
@@ -150,12 +201,12 @@ function Synced({ lrc, offsetMs, size }: { lrc: string; offsetMs: number; size: 
       const target = el.offsetTop - box.current.clientHeight * 0.38;
       box.current.scrollTo({ top: target, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
-  }, [active]);
+  }, [active, sub.translation, sub.romaji]);
 
   return (
     <div
       ref={box}
-      className="mask-fade-y no-scrollbar relative h-full overflow-y-auto px-6"
+      className="rp-scroll mask-fade-y no-scrollbar relative h-full overflow-y-auto px-6"
       onWheel={() => (userScrollUntil.current = Date.now() + 3000)}
       onTouchMove={() => (userScrollUntil.current = Date.now() + 3000)}
     >
@@ -164,15 +215,17 @@ function Synced({ lrc, offsetMs, size }: { lrc: string; offsetMs: number; size: 
         <button
           key={i}
           data-line={i}
+          data-state={i === active ? "now" : i < active ? "past" : "next"}
           onClick={() => {
             userScrollUntil.current = 0;
-            ctl.seek(Math.max(0, l.t - offsetMs / 1000));
+            ctl.seek(Math.max(0, l.t - offsetSec));
           }}
-          className={`focus-ring block w-full rounded-control py-2 text-left transition-[color,opacity,transform] duration-slow ease-out
-            ${size === "lg" ? "text-lyric-lg" : "text-lyric-sm"}
+          className={`rp-line focus-ring block w-full rounded-control py-2 text-left transition-[color,opacity,transform] duration-slow ease-out
+            ${size === "lg" ? "font-semibold" : "text-lyric-sm"}
             ${i === active ? "text-fg" : i < active ? "text-fg/35" : "text-fg/45 hover:text-fg/70"}`}
         >
-          {l.text || "♪"}
+          {i === active && l.text ? <SungLine words={words} text={l.text} fx={fx} offsetSec={offsetSec} /> : l.text || "♪"}
+          <Under sub={sub} i={i} />
         </button>
       ))}
       <div className="h-[50%]" />
@@ -226,7 +279,9 @@ function OffsetTool({ trackId, lyrics }: { trackId: string; lyrics?: Lyrics }) {
     queryClient.setQueryData(["lyrics", trackId], (l: Lyrics | undefined) => (l ? { ...l, offsetMs: v } : l));
     if (timer.current) clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
-      api<Lyrics>(`/api/tracks/${trackId}/lyrics`, { method: "PUT", json: { offsetMs: v } }).catch(() => toast(t("player.lyrics.offsetFailed"), "error"));
+      api<Lyrics>(`/api/tracks/${trackId}/lyrics`, { method: "PUT", json: { offsetMs: v } })
+        .then(() => queryClient.invalidateQueries({ queryKey: ["words", trackId] }))
+        .catch(() => toast(t("player.lyrics.offsetFailed"), "error"));
     }, 500);
   };
   const reset = async () => {

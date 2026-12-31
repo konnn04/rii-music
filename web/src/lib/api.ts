@@ -90,7 +90,36 @@ export type Settings = {
   prefArtists: string[];
   discordPresence: boolean;
   language: "vi" | "en";
+  /** Full player and lyrics; follows the account. */
+  player: PlayerPrefs;
+  playerThemes: PlayerTheme[];
 };
+export type PlayerPrefs = {
+  /** default, a built-in theme, or custom:<id> */
+  theme: string;
+  /** Lyrics next to the artwork, or over the whole screen. */
+  lyrics: "side" | "full";
+  fx: LyricFx;
+  /** voice: words follow the singer; linear: evenly over the line; line: the whole line at once. */
+  words: "voice" | "linear" | "line";
+  /** BETA: stream the music video in the full player. */
+  video: boolean;
+  romaji: boolean;
+  translate: boolean;
+  /** "" = the interface language */
+  translateTo: string;
+  translateVia: "mymemory" | "libre" | "ai";
+  libreUrl: string;
+  aiBaseUrl: string;
+  aiModel: string;
+  aiKeySet: boolean;
+  libreKeySet: boolean;
+};
+export type LyricFx = "none" | "sweep" | "glow" | "sparkle" | "wave" | "bounce" | "3d" | "focus";
+export type PlayerTheme = { id: string; name: string; css: string };
+/** `even`: spread over the line, not measured. */
+export type SungWord = { w: string; s: number; e: number; even?: boolean };
+export type WordTiming = { method: "voice" | "lrc"; offsetMs: number; lines: { t: number; text: string; words: SungWord[] }[] };
 export type ServerSettings = {
   audioFormat: "m4a" | "opus";
   bitrate: number;

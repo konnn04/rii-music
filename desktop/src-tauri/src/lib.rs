@@ -2,7 +2,10 @@
 mod logfile;
 mod lang;
 mod config;
+mod frame;
 mod sidecar;
+#[cfg(windows)]
+mod taskbar;
 #[cfg(windows)]
 mod thumbbar;
 mod tray;
@@ -229,7 +232,8 @@ async fn check_server(url: String) -> Result<String, String> {
             return Ok(ver.to_string());
         }
     }
-    Ok("OK".to_string())
+    // Any other site can answer 200 here.
+    Err("Địa chỉ này không phải máy chủ RiiMusic.".to_string())
 }
 
 #[tauri::command]
@@ -249,6 +253,11 @@ fn save_setup(app: AppHandle, mut config: DesktopConfig) -> Result<(), String> {
         _ => return Err("Chế độ không hợp lệ.".to_string()),
     }
 
+    // Not on the setup screen: keep what Settings chose.
+    if let Ok(cur) = app.state::<AppState>().config.lock() {
+        config.taskbar_player = cur.taskbar_player.clone();
+        config.taskbar_lyrics = cur.taskbar_lyrics;
+    }
     config::save_config(&app, &config)?;
     apply_autostart(&app, config.autostart);
     dlog!(
@@ -314,9 +323,53 @@ async fn now_playing(
     tray::update_tooltip(&app, &title, &artist, playing);
     #[cfg(windows)]
     thumbbar::update_playing(&app, playing);
-    if app.get_webview_window("mini").is_some() {
-        let _ = app.emit_to("mini", "rii:np", snapshot);
+    for label in ["mini", "taskbar"] {
+        if app.get_webview_window(label).is_some() {
+            let _ = app.emit_to(label, "rii:np", snapshot.clone());
+        }
     }
+}
+
+/// Where the taskbar shows the song (off / left / right); None where it can't.
+#[tauri::command]
+async fn get_taskbar_player(app: AppHandle) -> Option<String> {
+    #[cfg(windows)]
+    return Some(taskbar::place(&app));
+    #[cfg(not(windows))]
+    {
+        let _ = app;
+        None
+    }
+}
+
+#[tauri::command]
+async fn set_taskbar_player(app: AppHandle, place: String) -> Result<(), String> {
+    if !matches!(place.as_str(), "off" | "left" | "right") {
+        return Err("Vị trí không hợp lệ.".to_string());
+    }
+    if let Ok(mut cfg) = app.state::<AppState>().config.lock() {
+        cfg.taskbar_player = place;
+        config::save_config(&app, &cfg)?;
+    }
+    #[cfg(windows)]
+    taskbar::sync(&app);
+    Ok(())
+}
+
+/// Does the card on the taskbar show the lyrics?
+#[tauri::command]
+async fn get_taskbar_lyrics(app: AppHandle) -> bool {
+    app.state::<AppState>().config.lock().map(|c| c.taskbar_lyrics).unwrap_or(false)
+}
+
+#[tauri::command]
+async fn set_taskbar_lyrics(app: AppHandle, on: bool) -> Result<(), String> {
+    // taskbar.rs reads it as it follows the taskbar.
+    if let Ok(mut cfg) = app.state::<AppState>().config.lock() {
+        cfg.taskbar_lyrics = on;
+        config::save_config(&app, &cfg)?;
+    }
+    Ok(())
 }
 
 /// The web app's language, for the tray menu and taskbar buttons.
@@ -518,7 +571,13 @@ pub fn run() {
             check_update,
             install_update,
             device_name,
-            set_language
+            set_language,
+            get_taskbar_player,
+            set_taskbar_player,
+            get_taskbar_lyrics,
+            set_taskbar_lyrics,
+            frame::frame_state,
+            frame::frame_cmd
         ])
         .setup(|app| {
             let handle = app.handle().clone();
@@ -544,6 +603,8 @@ pub fn run() {
                     }
                 }
             }
+
+            frame::init(&handle);
 
             // Initialize system tray
             tray::init_tray(&handle, is_local)?;
@@ -592,6 +653,15 @@ pub fn run() {
             }
 
             Ok(())
+        })
+        .on_page_load(|webview, payload| {
+            if webview.label() != "main" {
+                return;
+            }
+            match payload.event() {
+                tauri::webview::PageLoadEvent::Started => frame::page_started(),
+                tauri::webview::PageLoadEvent::Finished => frame::page_loaded(webview.app_handle()),
+            }
         })
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {

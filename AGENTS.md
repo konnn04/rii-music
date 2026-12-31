@@ -47,6 +47,7 @@ internal/server/            HTTP API (net/http 1.22 routing), one file per area:
   follows.go                  followed artists (sidebar list, taste boost)
   downloader.go               job queue, yt-dlp download, ffmpeg remux/tag/cover, ingest
   ytmusic.go collections.go   YouTube Music InnerTube search / next / browse, album & playlist views
+  video.go                    music videos (BETA): finding, lining up with the song, proxying
   lyrics.go                   LRCLIB lookup, per-user choices, community picks
   recs.go external.go         taste profile, tier-1 similar artists (Deezer / Last.fm)
   features.go mood.go         ffmpeg audio features, sound-alikes, mood playlists

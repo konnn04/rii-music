@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { coverUrl } from "@/lib/api";
 import { usePlayback, usePlayer } from "@/player/store";
 import { t, tsv } from "@/i18n";
 import { Cover } from "../ui/Cover";
@@ -15,60 +14,27 @@ import { NowPlayingMenuButton } from "../NowPlayingMenu";
 import { COVER_VT, withCoverTransition } from "@/lib/viewTransition";
 import { useViewEntry, useViewTrack } from "@/player/view";
 import { useLite } from "@/lib/lite";
+import { Backdrop, type BackdropHandle } from "./Backdrop";
+import { useIdle, useThemeRoot, Visual } from "@/studio/PlayerStudio";
 
 /** Dark scope with the cover blurred behind a scrim and the accent taken from the cover. */
-export function NowPlayingSurface({ children, className = "", style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+export function NowPlayingSurface({ children, className = "", style, attrs }: { children: ReactNode; className?: string; style?: CSSProperties; attrs?: Record<string, string | undefined> }) {
   const track = useViewTrack();
   const accent = usePlayback((s) => s.accent);
   const settings = useSettings().data;
   // A fixed accent chosen in Settings wins; "song" follows the cover.
   const followCover = (settings?.accent ?? "song") === "song" || settings?.accent === "indigo";
-  const vars = accent && followCover ? ({ "--np-accent": accent, "--np-accent-soft": `color-mix(in srgb, ${accent} 16%, transparent)` } as CSSProperties) : {};
+  const vars = accent && followCover ? ({ "--cover-accent": accent } as CSSProperties) : {};
   const positioned = className.split(/\s+/).some((c) => c === "fixed" || c === "absolute");
   const root = useRef<HTMLDivElement>(null);
   const lite = useLite((l) => l.active);
   // Lite mode: no bass pulse and no blurred cover (both cost a lot on weak devices).
   const fx = (settings?.visualizer ?? true) && !lite;
-  usePulse(root, fx);
+  const backdrop = useRef<BackdropHandle>(null);
+  usePulse(root, fx, backdrop);
   return (
-    <div ref={root} data-now-playing className={`isolate overflow-hidden bg-[#0E0F12] text-fg ${positioned ? "" : "relative"} ${className}`} style={{ ...vars, ...style }}>
-      {track?.hasCover && !lite && (
-        <img
-          key={track.id}
-          src={coverUrl(track.id)}
-          alt=""
-          aria-hidden
-          data-beat
-          className="pointer-events-none absolute inset-0 -z-10 size-full object-cover opacity-90 animate-[fade-in_400ms_ease-out] will-change-transform"
-          style={
-            fx
-              ? {
-                transform: "scale(calc(1.25 + var(--beat, 0) * 0.12))",
-                filter: "blur(var(--np-blur)) saturate(calc(1.15 + var(--energy, 0) * 0.75)) brightness(calc(0.92 + var(--energy, 0) * 0.4))",
-              }
-              : { transform: "scale(1.25)", filter: "blur(var(--np-blur)) saturate(1.2)" }
-          }
-        />
-      )}
-      <div
-        data-beat
-        className="pointer-events-none absolute inset-0 -z-10"
-        style={{ background: "var(--np-scrim)", opacity: fx ? "calc(1 - var(--energy, 0) * 0.28 - var(--beat, 0) * 0.12)" : undefined }}
-      />
-      {fx && (
-        // Colour that spreads from the middle with the music.
-        <div
-          data-beat
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 mix-blend-screen"
-          style={{
-            background:
-              "radial-gradient(60% 45% at 50% 38%, color-mix(in srgb, var(--np-accent) 70%, transparent), transparent 70%), radial-gradient(80% 40% at 50% 105%, color-mix(in srgb, var(--np-accent) 45%, transparent), transparent 70%)",
-            opacity: "calc(var(--beat, 0) * 0.5 + var(--energy, 0) * 0.22)",
-            transform: "scale(calc(0.9 + var(--energy, 0) * 0.25 + var(--beat, 0) * 0.08))",
-          }}
-        />
-      )}
+    <div ref={root} data-now-playing data-cover-accent={accent && followCover ? "" : undefined} {...attrs} className={`isolate overflow-hidden bg-[#0E0F12] text-fg ${positioned ? "" : "relative"} ${className}`} style={{ ...vars, ...style }}>
+      <Backdrop ref={backdrop} trackId={track?.hasCover && !lite ? track.id : undefined} fx={fx} />
       {children}
     </div>
   );
@@ -100,6 +66,7 @@ export function MobileNowPlaying() {
   const [dx, setDx] = useState(0);
   const start = useRef<{ x: number; y: number; axis: "x" | "y" | null } | null>(null);
   const [closing, setClosing] = useState(false);
+  const theme = useThemeRoot();
 
   useEffect(() => {
     if (!open) return;
@@ -158,12 +125,17 @@ export function MobileNowPlaying() {
 
   return (
     <NowPlayingSurface
-      className="np-sheet fixed inset-0 z-[50] flex flex-col pt-safe pb-safe animate-[sheet-up_250ms_var(--ease-out)]"
+      attrs={theme.attrs}
+      className="rp rp-mobile np-sheet fixed inset-0 z-[50] flex flex-col pt-safe pb-safe animate-[sheet-up_250ms_var(--ease-out)]"
       style={{
+        ...theme.style,
         transform: closing ? "translateY(100%)" : `translateY(${dy}px)`,
         transition: start.current == null ? "transform 200ms var(--ease-out)" : "none",
       }}
     >
+      <div className="rp-backdrop" data-beat aria-hidden>
+        <i className="rp-floor" />
+      </div>
       <div role="dialog" aria-modal aria-label={t("player.np.title")} className="flex min-h-0 flex-1 flex-col">
         {/* Equal side columns keep the title centred on the screen. */}
         <header className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-2 pt-2" {...gesture(true)}>
@@ -240,14 +212,15 @@ function CoverStage({ onLyrics }: { onLyrics: () => void }) {
       {size > 0 && (
         <div
           data-beat
-          className="shrink-0 rounded-card will-change-transform"
+          className="flex shrink-0 items-center justify-center will-change-transform"
           style={{
+            width: size,
+            height: size,
             viewTransitionName: COVER_VT,
             transform: "scale(calc(1 + var(--beat, 0) * 0.025))",
-            boxShadow: "0 0 calc(var(--beat, 0) * 56px + var(--energy, 0) * 28px) color-mix(in srgb, var(--np-accent) 45%, transparent)",
           }}
         >
-          <Cover trackId={current.track.id} hasCover={current.track.hasCover} size={size} rounded="rounded-card" className="aspect-square shrink-0 shadow-sheet" eager />
+          <Visual />
         </div>
       )}
       {roomForLine && (
@@ -270,6 +243,7 @@ export function RightPanel() {
   const panel = usePlayer((s) => s.panel);
   const setPanel = usePlayer((s) => s.setPanel);
   const current = useViewEntry();
+  const idle = useIdle(3000);
   if (!panel) return null;
   const tabs = [
     { key: "nowplaying" as const, label: t("player.np.title") },
@@ -277,7 +251,7 @@ export function RightPanel() {
     { key: "lyrics" as const, label: t("player.np.lyrics") },
   ];
   return (
-    <NowPlayingSurface className="hidden w-[var(--spacing-panel)] shrink-0 flex-col rounded-card lg:flex">
+    <NowPlayingSurface className="np-panel hidden w-[var(--spacing-panel)] shrink-0 flex-col rounded-card lg:flex" attrs={{ "data-idle": idle ? "" : undefined }}>
       <div className="flex h-14 shrink-0 items-center gap-1 px-2">
         <div role="tablist" className="flex flex-1 gap-1">
           {tabs.map((tb) => (
@@ -304,10 +278,14 @@ export function RightPanel() {
                 <LikeCurrent np />
                 <TrackMenuButton track={current.track} />
               </div>
-              {current.track.album && <p className="mt-2 truncate text-body-sm text-np-fg-muted">{t("player.np.album", { album: current.track.album })}</p>}
-              <p className="mt-1 truncate text-body-sm text-np-fg-muted">
-                {current.track.genres?.length ? t("player.np.genres", { genres: current.track.genres.slice(0, 4).join(", ") }) : t("player.np.noGenres")}
-              </p>
+              <div className="np-more">
+                <div className="min-h-0 overflow-hidden">
+                  {current.track.album && <p className="mt-2 truncate text-body-sm text-np-fg-muted">{t("player.np.album", { album: current.track.album })}</p>}
+                  <p className="mt-1 truncate text-body-sm text-np-fg-muted">
+                    {current.track.genres?.length ? t("player.np.genres", { genres: current.track.genres.slice(0, 4).join(", ") }) : t("player.np.noGenres")}
+                  </p>
+                </div>
+              </div>
               <div className="mt-4 min-h-[240px] flex-1 overflow-hidden rounded-card bg-black/20">
                 <div className="flex items-center justify-between px-4 pt-3">
                   <span className="text-overline uppercase text-np-fg-muted">{t("player.np.lyrics")}</span>
@@ -325,42 +303,6 @@ export function RightPanel() {
           ))}
         {panel === "queue" && <QueueView />}
         {panel === "lyrics" && <LyricsView />}
-      </div>
-    </NowPlayingSurface>
-  );
-}
-
-/** Desktop full-screen lyrics (L). */
-export function LyricsFullscreen() {
-  const open = usePlayer((s) => s.lyricsFull);
-  const set = usePlayer((s) => s.setLyricsFull);
-  const current = useViewEntry();
-  useEffect(() => {
-    if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === "Escape" && set(false);
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [open, set]);
-  if (!open || !current) return null;
-  return (
-    <NowPlayingSurface className="fixed inset-0 z-[50] flex flex-col animate-[fade-in_200ms_ease-out]">
-      <div className="flex shrink-0 items-center gap-4 px-6 pt-6">
-        <Cover trackId={current.track.id} hasCover={current.track.hasCover} size={64} rounded="rounded-control" />
-        <TrackTitle big />
-        <IconButton
-          icon="close"
-          label={t("player.np.closeLyrics")}
-          shortcut="Esc"
-          onClick={() => set(false)}
-          className="!text-fg opacity-0 transition-opacity duration-200 hover:opacity-100 focus-visible:opacity-100"
-        />
-      </div>
-      <div className="mx-auto min-h-0 w-full max-w-4xl flex-1">
-        <LyricsView size="lg" />
-      </div>
-      <div className="mx-auto w-full max-w-3xl shrink-0 px-6 pb-8">
-        <SeekBar np />
-        <Transport np />
       </div>
     </NowPlayingSurface>
   );

@@ -6,6 +6,7 @@ import { fmtTime } from "@/lib/format";
 import { engine } from "@/player/engine";
 import { usePlayback, usePlayer, type Source } from "@/player/store";
 import { Cover } from "./ui/Cover";
+import { DiscCase } from "./ui/DiscCase";
 import { Icon } from "./ui/Icon";
 import { Button } from "./ui/Button";
 import { toast } from "./ui/Toast";
@@ -19,7 +20,9 @@ export function RecCard({ rec, list, index, source }: { rec: RecTrack; list: Rec
   return (
     <div className="group relative flex w-[150px] shrink-0 snap-start flex-col gap-2 md:-m-2 md:w-auto md:rounded-card md:p-2 md:hover:bg-surface-1">
       <button className="focus-ring relative rounded-card text-left" onClick={play} aria-label={t("discover.rec.play", { title: rec.title })}>
-        <Cover trackId={rec.id} hasCover={rec.hasCover} size="100%" rounded="rounded-card" className="aspect-square !h-auto" />
+        <DiscCase>
+          <Cover trackId={rec.id} hasCover={rec.hasCover} size="100%" rounded="rounded-card" className="aspect-square !h-auto" />
+        </DiscCase>
         <span
           className={`absolute bottom-2 right-2 flex size-11 items-center justify-center rounded-full bg-accent text-fg-on-accent shadow-float transition-opacity duration-base ${
             playing ? "opacity-100" : "opacity-0 group-hover:opacity-100 [@media(hover:none)]:hidden"

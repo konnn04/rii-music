@@ -7,6 +7,13 @@
     <link rel="stylesheet" href="setup.css" />
   </head>
   <body>
+    <!-- Windows: the window has no system frame (src-tauri/src/frame.rs) -->
+    <div id="titlebar" class="titlebar hidden">
+      <span>RiiMusic</span>
+      <button type="button" data-frame="minimize" data-i18n-label="minimize" aria-label="Thu nhỏ"><svg viewBox="0 0 16 16"><path d="M3 8h10" /></svg></button>
+      <button type="button" data-frame="maximize" data-i18n-label="maximize" aria-label="Phóng to"><svg viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5" /></svg></button>
+      <button type="button" data-frame="close" data-i18n-label="close" aria-label="Đóng"><svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" /></svg></button>
+    </div>
     <main class="shell">
       <!-- Setup screen -->
       <section id="view-setup" class="view">

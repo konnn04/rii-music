@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/sync/singleflight"
 	"rii_music/internal/db"
 	"rii_music/internal/vault"
 	"rii_music/internal/ytdlp"
@@ -35,16 +36,18 @@ type Server struct {
 	otpRL    *RateLimiter
 	jobRL    *RateLimiter
 
-	ext      *extClient
-	features *featureIndex
-	co       coIndex
-	np       nowPlayingState
-	playback playbackState
-	rooms    roomHub
-	streams  streamCache
-	move     musicMove
-	autodl   *autoDL
-	logs     *LogBuffer
+	ext         *extClient
+	features    *featureIndex
+	co          coIndex
+	np          nowPlayingState
+	playback    playbackState
+	rooms       roomHub
+	streams     streamCache
+	videoFlight singleflight.Group
+	move        musicMove
+	words       wordJobs
+	autodl      *autoDL
+	logs        *LogBuffer
 }
 
 func New(cfg Config, database *db.DB, yt *ytdlp.Client, web fs.FS, log *slog.Logger) (*Server, error) {
@@ -98,11 +101,16 @@ func (s *Server) Handler() http.Handler {
 	api("PATCH /api/tracks/{id}", s.handlePatchTrack)
 	api("DELETE /api/tracks/{id}", s.handleDeleteTrack)
 	api("GET /api/tracks/{id}/stream", s.handleStream)
+	api("GET /api/tracks/{id}/video", s.handleTrackVideo)
+	api("GET /api/tracks/{id}/video/stream", s.handleTrackVideoStream)
 	api("GET /api/tracks/{id}/cover", s.handleCover)
 	api("GET /api/tracks/{id}/lyrics", s.handleGetLyrics)
 	api("PUT /api/tracks/{id}/lyrics", s.handlePutLyrics)
 	api("POST /api/tracks/{id}/lyrics/search", s.handleSearchLyrics)
 	api("GET /api/tracks/{id}/lyrics/candidates", s.handleLyricsCandidates)
+	api("GET /api/tracks/{id}/lyrics/words", s.handleLyricsWords)
+	api("GET /api/tracks/{id}/lyrics/romaji", s.handleLyricsRomaji)
+	api("POST /api/tracks/{id}/lyrics/translate", s.handleLyricsTranslate)
 	api("GET /api/artists", s.handleListArtists)
 	api("GET /api/artist", s.handleGetArtist)
 	api("GET /api/albums", s.handleListAlbums)
@@ -136,6 +144,7 @@ func (s *Server) Handler() http.Handler {
 	api("GET /api/events", s.handleSSE)
 
 	api("POST /api/events/listen", s.handleListen)
+	api("POST /api/events/progress", s.handleListenProgress)
 	api("GET /api/history", s.handleHistory)
 	api("GET /api/stats", s.handleStats)
 	api("GET /api/home", s.handleHome)
@@ -200,6 +209,7 @@ func (s *Server) Handler() http.Handler {
 	api("POST /api/reset", s.handleReset)
 	api("GET /api/settings", s.handleGetSettings)
 	api("PUT /api/settings", s.handlePutSettings)
+	api("PUT /api/settings/translate-key", s.handlePutTranslateKey)
 	api("GET /api/karaoke/model", s.handleKaraokeModel)
 	api("POST /api/spotify/import", s.handleSpotifyImport)
 	api("GET /api/spotify/resolve", s.handleSpotifyResolve)

@@ -6,6 +6,7 @@ import { api, ApiError, type Me } from "./lib/api";
 import { queryClient } from "./lib/queries";
 import { AppShell } from "./components/layout/AppShell";
 import { Toaster } from "./components/ui/Toast";
+import { TitleBar } from "./components/layout/TitleBar";
 import { Spinner } from "./components/ui/misc";
 import { Button } from "./components/ui/Button";
 import { Icon } from "./components/ui/Icon";
@@ -64,7 +65,7 @@ function Private() {
     }
   }, [uid]);
   let body;
-  if (me.isLoading) body = <Spinner className="h-dvh" />;
+  if (me.isLoading) body = <Spinner className="h-dvh pt-titlebar" />;
   else if (me.error instanceof ApiError && me.error.status === 401)
     body = (
       <Login
@@ -81,6 +82,7 @@ function Private() {
   else body = <AppShell />;
   return (
     <Tooltip.Provider delayDuration={500}>
+      <TitleBar signedIn={!!me.data} />
       {body}
       <Toaster />
     </Tooltip.Provider>
@@ -146,7 +148,7 @@ const routes = [
   createRoute({ getParentRoute: () => rootRoute, path: "/downloads", component: DownloadsPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/discover", component: DiscoverPage }),
   createRoute({ getParentRoute: () => rootRoute, path: "/history", component: HistoryPage }),
-  createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: SettingsPage }),
+  createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: SettingsPage, validateSearch: (s: Record<string, unknown>): { tab?: string } => ({ tab: str(s.tab) }) }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: "/admin",

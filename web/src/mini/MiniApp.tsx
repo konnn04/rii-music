@@ -2,18 +2,24 @@ import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Icon } from "@/components/ui/Icon";
 import { t } from "@/i18n";
+import { TaskbarCard } from "./TaskbarCard";
 import "../styles/app.css";
 
-type MiniState = {
+export type MiniState = {
   title: string;
   artist: string;
   playing: boolean;
   cover: string;
 };
 
+export type MiniCmd = "toggle" | "next" | "prev" | "show";
+
 const empty: MiniState = { title: "", artist: "", playing: false, cover: "" };
 
 const invoke = <T = unknown,>(cmd: string, args?: Record<string, unknown>) => window.__TAURI__?.core?.invoke<T>(cmd, args);
+
+// The same page is the card on the Windows taskbar (desktop/src-tauri/src/taskbar.rs).
+const taskbar = new URLSearchParams(location.search).has("bar");
 
 function MiniApp() {
   const [state, setState] = useState<MiniState>(empty);
@@ -59,9 +65,11 @@ function MiniApp() {
     };
   }, []);
 
-  const send = (cmd: "toggle" | "next" | "prev" | "show") => {
+  const send = (cmd: MiniCmd) => {
     void invoke("mini_cmd", { cmd })?.catch(() => {});
   };
+
+  if (taskbar) return <TaskbarCard state={state} send={send} />;
 
   const close = () => {
     void invoke("toggle_mini_player")?.catch(() => {});
@@ -158,7 +166,7 @@ function MiniApp() {
 export function mount(): void {
   document.documentElement.dataset.theme = "dark";
   for (const el of [document.documentElement, document.body]) {
-    el.style.background = "#0E0F12";
+    el.style.background = taskbar ? "transparent" : "#0E0F12";
     el.style.overflow = "hidden";
     el.style.userSelect = "none";
   }

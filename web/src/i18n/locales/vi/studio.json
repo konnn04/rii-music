@@ -1,0 +1,117 @@
+{
+  "video": {
+    "title": "Xem cả video",
+    "hint": "Trình phát toàn màn hình hiện MV của bài nếu tìm thấy. Nhạc vẫn là file đã tải; video chỉ phát trực tuyến, không lưu về máy, nên tốn thêm mạng.",
+    "full": "Video toàn màn hình",
+    "small": "Thu nhỏ video"
+  },
+  "title": "Giao diện & lời",
+  "open": "Giao diện và hiệu ứng lời",
+  "close": "Đóng trình phát",
+  "mini": "Trình phát mini",
+  "lyricsSide": "Thu gọn lời",
+  "lyricsFull": "Mở rộng lời",
+  "lyricsMenu": "Tuỳ chọn lời",
+  "lyricsTools": "Chỉnh giờ hoặc tìm lời khác",
+  "translateOn": "Hiện bản dịch",
+  "translateOff": "Ẩn bản dịch",
+  "romajiOn": "Hiện phiên âm La-tinh",
+  "romajiOff": "Ẩn phiên âm La-tinh",
+  "layout": {
+    "title": "Bố cục",
+    "side": "Bìa và lời",
+    "full": "Chỉ lời"
+  },
+  "fx": {
+    "title": "Hiệu ứng chữ",
+    "sample": "Hát cùng nhau",
+    "lite": "Chế độ nhẹ đang bật: lời chỉ sáng từng chữ, không có hiệu ứng.",
+    "none": "Đơn giản",
+    "sweep": "Quét sáng",
+    "glow": "Phát sáng",
+    "sparkle": "Lấp lánh",
+    "wave": "Lượn sóng",
+    "bounce": "Nảy",
+    "3d": "Khối 3D",
+    "focus": "Rõ dần"
+  },
+  "words": {
+    "title": "Chữ sáng theo",
+    "tip": "Giọng hát: máy chủ nghe bài hát một lần để ước lượng lúc từng chữ được hát, có thể lệch chút ở đoạn nhạc dày hoặc nhiều bè. Đều: chia đều chữ theo độ dài câu.",
+    "voice": "Giọng hát",
+    "linear": "Đều",
+    "line": "Cả câu",
+    "state": {
+      "voice": "Bài này đang theo giọng hát.",
+      "lrc": "Lời bài này có sẵn mốc từng chữ.",
+      "failed": "Chưa nghe được giọng ở bài này, đang chia đều.",
+      "listening": "Đang nghe bài này để tìm mốc từng chữ…"
+    }
+  },
+  "romaji": {
+    "title": "Phiên âm tiếng Nhật",
+    "hint": "Hiện cách đọc bằng chữ La-tinh dưới lời tiếng Nhật."
+  },
+  "translate": {
+    "title": "Dịch lời",
+    "hint": "Hiện bản dịch dưới từng câu.",
+    "to": "Dịch sang",
+    "auto": "Theo ngôn ngữ giao diện",
+    "via": "Dịch bằng",
+    "viaTip": "Miễn phí dùng MyMemory, có giới hạn mỗi ngày cho cả máy chủ. AI thường dịch tự nhiên hơn nhưng cần khoá API của bạn. Lời bài hát được gửi tới dịch vụ bạn chọn.",
+    "free": "Miễn phí",
+    "aiUrl": "Địa chỉ API (chuẩn OpenAI)",
+    "aiModel": "Tên model",
+    "aiModelHint": "Chép từ trang của dịch vụ",
+    "libreUrl": "Địa chỉ LibreTranslate",
+    "key": "Khoá API",
+    "keyKept": "Đã lưu khoá. Nhập để thay",
+    "keyEmpty": "Dán khoá vào đây",
+    "keyNote": "Khoá được mã hoá trên máy chủ và không hiện lại.",
+    "keySaved": "Đã lưu khoá API",
+    "keyRemoved": "Đã xoá khoá API"
+  },
+  "themes": {
+    "title": "Giao diện trình phát",
+    "hint": "Dùng cho màn hình đang phát (phím L) và đi theo tài khoản của bạn.",
+    "default": "Mặc định",
+    "vinyl": "Đĩa than",
+    "wave": "Sóng biển",
+    "neon": "Neon",
+    "poster": "Áp phích",
+    "cassette": "Băng cassette"
+  },
+  "css": {
+    "title": "CSS của riêng bạn",
+    "settingsHint": "Mở trình phát với ngăn chỉnh sửa để xem thay đổi ngay.",
+    "openEditor": "Mở trình chỉnh",
+    "edit": "Sửa CSS",
+    "copy": "Tạo bản riêng",
+    "import": "Nhập file",
+    "export": "Xuất file",
+    "newName": "Giao diện của tôi",
+    "copyName": "{name} của tôi",
+    "name": "Tên giao diện",
+    "saved": "Đã lưu giao diện",
+    "deleteConfirm": "Xoá giao diện “{name}”?",
+    "tip": "Giao diện là một file CSS chỉ tác động lên trình phát. Địa chỉ web trong CSS bị bỏ; ảnh nhúng dạng data: dùng được.",
+    "tooMany": "Tối đa {n} giao diện riêng. Xoá bớt rồi thử lại.",
+    "tooLong": "CSS dài quá 32 KB.",
+    "invalid": "Không có quy tắc CSS nào đọc được. Kiểm tra dấu ngoặc.",
+    "removed": "Đã bỏ {n} quy tắc có địa chỉ web hoặc file ngoài.",
+    "hooks": "Tên lớp và biến dùng được",
+    "hook": {
+      "root": "Cả trình phát; có data-playing khi đang phát",
+      "backdrop": "Lớp nền, ẩn sẵn",
+      "art": "Khung bìa, đĩa và ảnh bìa",
+      "deco": "Hai chi tiết trang trí, ẩn sẵn",
+      "wave": "Phổ âm thanh; --wave-style: bars, line hoặc ring; --wave-color",
+      "title": "Tên bài và nghệ sĩ",
+      "line": "Câu hát: past, now hoặc next",
+      "sub": "Phiên âm và bản dịch",
+      "vars": "Nhịp, độ lớn và tiến độ bài, từ 0 đến 1",
+      "colors": "Ảnh bìa và màu nhấn",
+      "lyric": "Màu chữ đã hát, chưa hát và quầng sáng"
+    }
+  }
+}

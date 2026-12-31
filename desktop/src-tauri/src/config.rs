@@ -21,6 +21,16 @@ pub struct DesktopConfig {
     pub close_to_tray: bool,
     #[serde(default)]
     pub start_minimized: bool,
+    /// The current song on the Windows taskbar: off, left or right.
+    #[serde(default = "default_off")]
+    pub taskbar_player: String,
+    /// The lyric line being sung on that card, which is wider then.
+    #[serde(default)]
+    pub taskbar_lyrics: bool,
+}
+
+fn default_off() -> String {
+    "off".to_string()
 }
 
 impl Default for DesktopConfig {
@@ -32,6 +42,8 @@ impl Default for DesktopConfig {
             autostart: false,
             close_to_tray: true,
             start_minimized: false,
+            taskbar_player: default_off(),
+            taskbar_lyrics: false,
         }
     }
 }
@@ -54,7 +66,11 @@ pub fn default_music_dir(app: &AppHandle) -> String {
 // one "RiiMusic" folder: %LOCALAPPDATA%\RiiMusic on Windows,
 // ~/.local/share/RiiMusic on Linux, ~/Library/Application Support/RiiMusic on
 // macOS. Songs live in the music folder (Music/RiiMusic by default).
+// RII_DESKTOP_DATA points a development build somewhere else.
 pub fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    if let Some(dir) = std::env::var_os("RII_DESKTOP_DATA").filter(|d| !d.is_empty()) {
+        return Ok(PathBuf::from(dir));
+    }
     app.path()
         .local_data_dir()
         .map(|d| d.join("RiiMusic"))

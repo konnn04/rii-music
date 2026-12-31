@@ -1,4 +1,4 @@
-import { activeIndex, type Line } from "@/components/layout/LyricsView";
+import { activeIndex, type Line } from "@/lyrics/words";
 import { coverUrl, type Track } from "@/lib/api";
 import { fmtTime } from "@/lib/format";
 

@@ -300,12 +300,25 @@ jobs:
           files: release-files/*
 
       # The app checks this fixed address (the repo's "latest" release is the server's).
+      # Replacing a file deletes the old one first: a failed upload leaves the app without
+      # updates (404), so try again and check that the new one is really there.
       - name: Point desktop-latest at this version
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: desktop-latest
-          name: RiiMusic Desktop (latest)
-          target_commitish: ${{ github.sha }}
-          prerelease: true
-          body: "Update manifest for RiiMusic Desktop. Download installers from the desktop-v releases."
-          files: release-files/latest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          notes="Update manifest for RiiMusic Desktop. Download installers from the desktop-v releases."
+          for try in 1 2 3 4 5; do
+            if { gh release view desktop-latest >/dev/null 2>&1 ||
+                 gh release create desktop-latest --prerelease --target "$GITHUB_SHA" --title "RiiMusic Desktop (latest)" --notes "$notes"; } &&
+               gh release upload desktop-latest release-files/latest.json --clobber &&
+               gh release download desktop-latest --pattern latest.json --output - | cmp - release-files/latest.json; then
+              echo "latest.json is up"
+              exit 0
+            fi
+            echo "::warning::latest.json not up yet (try $try)"
+            sleep $((try * 5))
+          done
+          echo "::error::latest.json is missing or old: the app can't find updates until this job is run again"
+          exit 1

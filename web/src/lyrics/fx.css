@@ -9,6 +9,7 @@
 }
 .lw {
   --p: 0;
+  text-indent: 0;
   display: inline-block;
   position: relative;
   white-space: pre;
@@ -51,7 +52,7 @@
   transition: transform 420ms ease-out, filter 700ms ease-out;
 }
 .ll[data-sung]:is([data-fx="sweep"], [data-fx="glow"], [data-fx="sparkle"]) .lw[data-s="now"] {
-  transform: translateY(-0.05em) scale(1.07);
+  transform: translateY(-0.05em) scale(1.045);
   transition-duration: 110ms, 90ms;
 }
 

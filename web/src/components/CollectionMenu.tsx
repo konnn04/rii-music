@@ -1,11 +1,57 @@
 import { ContextMenu } from "radix-ui";
 import type { ReactNode } from "react";
-import type { Track } from "@/lib/api";
+import { api, type Track } from "@/lib/api";
+import { useIsFollowing, useToggleFollow } from "@/lib/follows";
 import { usePlayer, type Source } from "@/player/store";
 import { openDialog } from "./dialogs";
-import { Icon } from "./ui/Icon";
+import { Icon, type IconName } from "./ui/Icon";
 import { toast } from "./ui/Toast";
 import { t, tn } from "@/i18n";
+
+export type ExtraItem = { icon: IconName; label: string; run: () => void; danger?: boolean };
+
+/** Right-click (and touch long-press) menu for things that are neither a library song nor a list of them. */
+export function ExtraContextMenu({ items, children }: { items: ExtraItem[]; children: ReactNode }) {
+  return (
+    <ContextMenu.Root modal={false}>
+      <ContextMenu.Trigger asChild>{children}</ContextMenu.Trigger>
+      <ContextMenu.Portal>
+        <ContextMenu.Content className="menu-content">
+          <Extras items={items} />
+        </ContextMenu.Content>
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
+  );
+}
+
+function Extras({ items }: { items: ExtraItem[] }) {
+  return items.map((x) => (
+    <ContextMenu.Item key={x.label} className={`menu-item ${x.danger ? "!text-danger" : ""}`} onSelect={x.run}>
+      <Icon name={x.icon} size={20} className={x.danger ? "" : "text-fg-muted"} />
+      {x.label}
+    </ContextMenu.Item>
+  ));
+}
+
+/** Menu of an artist: their songs in the library (when there are any), their page, follow. */
+export function ArtistContextMenu({ name, image, inLibrary, onOpen, children }: { name: string; image?: string; inLibrary: boolean; onOpen?: () => void; children: ReactNode }) {
+  const following = useIsFollowing(name);
+  const follow = useToggleFollow();
+  const extra: ExtraItem[] = [
+    { icon: following ? "close" : "plus", label: t(following ? "ui.follow.unfollow" : "ui.follow.follow"), run: () => follow.mutate({ name, image, follow: !following }) },
+  ];
+  if (!inLibrary) return <ExtraContextMenu items={onOpen ? [{ icon: "chevron-right", label: t("ui.menu.open"), run: onOpen }, ...extra] : extra}>{children}</ExtraContextMenu>;
+  return (
+    <CollectionContextMenu
+      load={() => api<{ tracks: Track[] }>(`/api/artist?name=${encodeURIComponent(name)}`).then((r) => r.tracks)}
+      source={{ type: "artist", id: name, name }}
+      onOpen={onOpen}
+      extra={extra}
+    >
+      {children}
+    </CollectionContextMenu>
+  );
+}
 
 /** Right-click (and touch long-press) menu for album, artist, playlist and mix cards. */
 export function CollectionContextMenu({
@@ -14,12 +60,14 @@ export function CollectionContextMenu({
   children,
   openLabel,
   onOpen,
+  extra,
 }: {
   load: () => Promise<Track[]>;
   source: Source;
   children: ReactNode;
   openLabel?: string;
   onOpen?: () => void;
+  extra?: ExtraItem[];
 }) {
   const run = async (fn: (tracks: Track[]) => void) => {
     try {
@@ -93,6 +141,7 @@ export function CollectionContextMenu({
               </ContextMenu.Item>
             </>
           )}
+          {extra && <Extras items={extra} />}
         </ContextMenu.Content>
       </ContextMenu.Portal>
     </ContextMenu.Root>

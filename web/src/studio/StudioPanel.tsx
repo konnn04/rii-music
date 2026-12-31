@@ -7,6 +7,7 @@ import { IconButton } from "@/components/ui/Button";
 import { Row, Segmented, Toggle } from "@/components/ui/form";
 import { closeStudioPanel, useStudio } from "./state";
 import { ThemePicker } from "./ThemePicker";
+import { VideoQuality } from "./VideoQuality";
 
 /**
  * Drawer to dress up the player and lyrics while they play. Outside the themed
@@ -64,6 +65,7 @@ function Panel() {
           </Row>
         </div>
         <Toggle label={t("studio.video.title")} badge="BETA" hint={t("studio.video.hint")} on={p.video} set={(video) => set({ video })} />
+        {p.video && <VideoQuality />}
         <LyricsSettings compact />
       </div>
     </aside>

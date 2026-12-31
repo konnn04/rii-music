@@ -1,3 +1,4 @@
+import { TrackContextMenu } from "@/components/TrackMenu";
 import { useState } from "react";
 import { useHistory, useStats } from "@/lib/queries";
 import { fmtAgo, fmtMs } from "@/lib/format";
@@ -64,25 +65,27 @@ export function HistoryPage() {
                 <ol className="flex flex-col px-2 md:px-0">
                   {stats.data.topTracks.slice(0, 10).map((tr, i) => (
                     <li key={tr.id}>
-                      <button
-                        className="focus-ring flex h-14 w-full items-center gap-3 rounded-control px-2 text-left hover:bg-surface-1"
-                        onClick={() =>
-                          usePlayer.getState().playList(
-                            stats.data!.topTracks,
-                            i,
-                            { type: "mix", id: `top${days}`, name: t("history.topTracks.title") },
-                            { shuffle: false },
-                          )
-                        }
-                      >
-                        <span className="w-6 text-right text-body-sm text-fg-muted tabular">{i + 1}</span>
-                        <Cover trackId={tr.id} hasCover={tr.hasCover} size={40} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-body">{tr.title}</span>
-                          <span className="block truncate text-body-sm text-fg-muted">{tr.artist}</span>
-                        </span>
-                        <span className="text-body-sm text-fg-muted tabular">{tn("history.topTracks.plays", tr.plays)}</span>
-                      </button>
+                      <TrackContextMenu track={tr}>
+                        <button
+                          className="focus-ring flex h-14 w-full items-center gap-3 rounded-control px-2 text-left hover:bg-surface-1"
+                          onClick={() =>
+                            usePlayer.getState().playList(
+                              stats.data!.topTracks,
+                              i,
+                              { type: "mix", id: `top${days}`, name: t("history.topTracks.title") },
+                              { shuffle: false },
+                            )
+                          }
+                        >
+                          <span className="w-6 text-right text-body-sm text-fg-muted tabular">{i + 1}</span>
+                          <Cover trackId={tr.id} hasCover={tr.hasCover} size={40} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-body">{tr.title}</span>
+                            <span className="block truncate text-body-sm text-fg-muted">{tr.artist}</span>
+                          </span>
+                          <span className="text-body-sm text-fg-muted tabular">{tn("history.topTracks.plays", tr.plays)}</span>
+                        </button>
+                      </TrackContextMenu>
                     </li>
                   ))}
                 </ol>
@@ -114,21 +117,23 @@ export function HistoryPage() {
           <ul className="flex flex-col px-2 md:px-0">
             {history.data.slice(0, 100).map((h, i) => (
               <li key={i} className="cv-row">
-                <button
-                  className="focus-ring flex h-14 w-full items-center gap-3 rounded-control px-2 text-left hover:bg-surface-1"
-                  onClick={() => usePlayer.getState().playList([h.track], 0, { type: "history", name: t("history.recent.sourceName") })}
-                >
-                  <Cover trackId={h.track.id} hasCover={h.track.hasCover} size={40} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body">{h.track.title}</span>
-                    <span className="block truncate text-body-sm text-fg-muted">
-                      {h.track.artist} · {fmtAgo(h.startedAt)}
+                <TrackContextMenu track={h.track}>
+                  <button
+                    className="focus-ring flex h-14 w-full items-center gap-3 rounded-control px-2 text-left hover:bg-surface-1"
+                    onClick={() => usePlayer.getState().playList([h.track], 0, { type: "history", name: t("history.recent.sourceName") })}
+                  >
+                    <Cover trackId={h.track.id} hasCover={h.track.hasCover} size={40} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-body">{h.track.title}</span>
+                      <span className="block truncate text-body-sm text-fg-muted">
+                        {h.track.artist} · {fmtAgo(h.startedAt)}
+                      </span>
                     </span>
-                  </span>
-                  <span className="hidden text-caption text-fg-subtle md:inline">
-                    {h.action === "skip" ? t("history.action.skipped", { time: fmtMs(h.playedMs) }) : h.action === "repeat" ? t("history.action.repeated") : t("history.action.finished")}
-                  </span>
-                </button>
+                    <span className="hidden text-caption text-fg-subtle md:inline">
+                      {h.action === "skip" ? t("history.action.skipped", { time: fmtMs(h.playedMs) }) : h.action === "repeat" ? t("history.action.repeated") : t("history.action.finished")}
+                    </span>
+                  </button>
+                </TrackContextMenu>
               </li>
             ))}
           </ul>

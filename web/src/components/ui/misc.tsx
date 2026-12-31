@@ -74,7 +74,7 @@ export function Equalizer({ paused }: { paused?: boolean }) {
         <span
           key={i}
           className="h-full w-[3px] origin-bottom rounded-full bg-accent"
-          style={{ animation: paused ? "none" : `eq 900ms ${i * 150}ms ease-in-out infinite alternate`, transform: paused ? "scaleY(0.35)" : undefined }}
+          style={{ animation: paused ? "none" : `eq 900ms ${i * 150}ms steps(14) infinite alternate`, transform: paused ? "scaleY(0.35)" : undefined }}
         />
       ))}
     </span>

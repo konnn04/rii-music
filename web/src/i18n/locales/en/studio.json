@@ -3,7 +3,9 @@
     "title": "Watch the video too",
     "hint": "The full player shows the song's music video when there is one. The sound is still the downloaded file; the video is only streamed, never saved, so it uses more data.",
     "full": "Full-screen video",
-    "small": "Smaller video"
+    "small": "Smaller video",
+    "quality": "Highest resolution",
+    "qualityHint": "Higher is sharper and uses more data. A video without this size plays at the next one down."
   },
   "title": "Look & lyrics",
   "open": "Look and lyric effects",
@@ -79,7 +81,10 @@
     "wave": "Ocean wave",
     "neon": "Neon",
     "poster": "Poster",
-    "cassette": "Cassette"
+    "cassette": "Cassette",
+    "terminal": "Terminal",
+    "planet": "Planet",
+    "kinetic": "Moving type"
   },
   "css": {
     "title": "Your own CSS",
@@ -109,9 +114,10 @@
       "title": "Song title and artist",
       "line": "Lyric line: past, now or next",
       "sub": "Romaji and translation",
-      "vars": "Beat, loudness and song progress, 0 to 1",
+      "vars": "Beat, loudness, song progress (0 to 1) and seconds of play",
       "colors": "Cover image and accent colour",
       "lyric": "Colours of sung and upcoming words, and the glow"
     }
-  }
+  },
+  "tools": "More buttons"
 }

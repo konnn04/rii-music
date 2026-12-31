@@ -11,7 +11,7 @@ import { notify } from "./ui/Toast";
 import { t, tn, tsv } from "@/i18n";
 import { ArtistLinks } from "@/components/ArtistLinks";
 import { TrackContextMenu } from "./TrackMenu";
-import { CollectionContextMenu } from "./CollectionMenu";
+import { ArtistContextMenu, CollectionContextMenu } from "./CollectionMenu";
 
 /** Horizontal scroller on mobile, wrapping grid from md up. */
 export function Shelf({ children, grid = true }: { children: ReactNode; grid?: boolean }) {
@@ -150,14 +150,8 @@ export function AlbumCard({ album }: { album: Album }) {
 
 export function ArtistCard({ artist }: { artist: Pick<Artist, "name" | "coverTrackId"> & { trackCount?: number } }) {
   const navigate = useNavigate();
-  const source: Source = { type: "artist", id: artist.name, name: artist.name };
-  const load = () => api<{ name: string; tracks: Track[] }>(`/api/artist?name=${encodeURIComponent(artist.name)}`).then((r) => r.tracks);
   return (
-    <CollectionContextMenu
-      load={load}
-      source={source}
-      onOpen={() => navigate({ to: "/artist/$name", params: { name: artist.name } })}
-    >
+    <ArtistContextMenu name={artist.name} inLibrary onOpen={() => navigate({ to: "/artist/$name", params: { name: artist.name } })}>
       <CardFrame to="/artist/$name" params={{ name: artist.name }} label={t("ui.card.artistAria", { name: artist.name })}>
         <Cover trackId={artist.coverTrackId} hasCover={!!artist.coverTrackId} size="100%" rounded="rounded-full" className="aspect-square !h-auto" />
         <div className="min-w-0 text-center">
@@ -165,7 +159,7 @@ export function ArtistCard({ artist }: { artist: Pick<Artist, "name" | "coverTra
           <div className="truncate text-body-sm text-fg-muted">{artist.trackCount != null ? tn("common.songs", artist.trackCount) : t("ui.card.artistLabel")}</div>
         </div>
       </CardFrame>
-    </CollectionContextMenu>
+    </ArtistContextMenu>
   );
 }
 

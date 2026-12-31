@@ -1,0 +1,100 @@
+/* Planet: the cover is a world with a ring; its moon goes round once a song. */
+.rp {
+  background: #03040c;
+  --np-fg-muted: #aeb6dc;
+  --lyric-on: #ffffff;
+  --lyric-off: rgb(190 200 255 / 0.4);
+}
+.rp-backdrop {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -5;
+  background:
+    radial-gradient(48% 60% at 26% 46%, color-mix(in srgb, var(--np-accent) 26%, transparent), transparent 72%),
+    radial-gradient(50% 50% at 92% 8%, rgb(92 60 200 / 0.3), transparent 70%),
+    rgb(3 4 12 / 0.86);
+}
+/* Stars, two depths */
+.rp-floor {
+  display: block;
+  inset: 0;
+  overflow: hidden;
+}
+.rp-floor::before,
+.rp-floor::after {
+  content: "";
+  position: absolute;
+  inset: 0 -600px 0 0;
+  background:
+    radial-gradient(circle at 40px 70px, #fff 0 1px, transparent 1.7px),
+    radial-gradient(circle at 190px 240px, #cfd8ff 0 1.3px, transparent 2px),
+    radial-gradient(circle at 330px 110px, #fff 0 0.9px, transparent 1.6px),
+    radial-gradient(circle at 470px 300px, #ffe6c9 0 1.5px, transparent 2.2px),
+    radial-gradient(circle at 560px 30px, #fff 0 1px, transparent 1.7px);
+  background-size: 600px 340px;
+  opacity: 0.6;
+  transform: translateX(calc(mod(var(--clock, 0), 90) * -6.667px));
+  will-change: transform;
+}
+.rp-floor::after {
+  background-size: 300px 210px;
+  opacity: 0.28;
+  transform: translateX(calc(mod(var(--clock, 0), 160) * -3.75px));
+}
+.rp:not(.rp-mobile) { --rp-art-size: min(31vw, 50vh); }
+.rp-mobile .rp-art { scale: 0.68; }
+.rp-disc {
+  border-radius: 50%;
+  box-shadow: 0 0 70px color-mix(in srgb, var(--np-accent) 55%, transparent), 0 0 0 1px color-mix(in srgb, var(--np-accent) 60%, transparent);
+}
+.rp-cover { scale: 1.12; filter: saturate(1.25); }
+/* Night side and air */
+.rp-disc::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 26%, rgb(255 255 255 / 0.38), transparent 32%), radial-gradient(circle at 34% 30%, transparent 42%, rgb(2 3 14 / 0.62) 72%, rgb(2 3 14 / 0.94));
+  box-shadow: inset 10px 10px 40px color-mix(in srgb, var(--np-accent) 60%, transparent);
+}
+/* Ring: the far half behind the planet, the near half in front */
+.rp-art::before,
+.rp-deco {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 0 52%, color-mix(in srgb, var(--np-accent) 75%, white) 52.5% 55%, transparent 55.5% 57%, color-mix(in srgb, var(--np-accent) 60%, transparent) 57.5% 64%, transparent 64.5% 65.5%, rgb(255 255 255 / 0.35) 66% 67%, transparent 67.5%);
+  scale: 1.75;
+  transform: rotate(-19deg) scaleY(0.24);
+  opacity: 0.85;
+}
+.rp-art::before { z-index: -1; }
+.rp-deco { z-index: 1; clip-path: inset(50% 0 0 0); }
+/* Moon */
+.rp-arm {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  transform: rotate(calc(var(--progress, 0) * 360deg - 70deg));
+}
+.rp-arm::before {
+  content: "";
+  position: absolute;
+  left: 107%;
+  top: 46%;
+  width: 9%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #fff, #aeb4cc 45%, #30344e 85%);
+  box-shadow: 0 0 18px rgb(200 210 255 / 0.5);
+}
+.rp-stage { gap: clamp(2rem, 7vh, 4.5rem); }
+.rp-title { font-weight: 200; font-size: clamp(1.8rem, 3vw, 3.2rem); letter-spacing: 0.06em; }
+.rp-artist { text-transform: uppercase; letter-spacing: 0.3em; font-size: 0.85rem; }
+.rp-lyrics .rp-line { font-weight: 300; letter-spacing: 0.01em; }
+.rp-lyrics .rp-line[data-state="now"] { font-weight: 600; }
+.rp-line[data-state="past"] { transform: scale(0.94); transform-origin: 0 50%; opacity: 0.6; }

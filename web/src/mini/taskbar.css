@@ -3,6 +3,9 @@
 .tb {
   --ink: 255 255 255;
   --wave: #8b9bff;
+  --lyric-on: rgb(var(--ink));
+  --lyric-off: rgb(var(--ink) / 0.5);
+  --lyric-glow: var(--wave);
   display: flex;
   align-items: center;
   gap: 8px;

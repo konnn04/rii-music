@@ -6,7 +6,7 @@ import { IconButton } from "../ui/Button";
 import { LikeCurrent, SeekBar, Transport } from "./controls";
 import { LyricsView, useLyricLine } from "./LyricsView";
 import { QueueView } from "./QueueView";
-import { TrackMenuButton } from "../TrackMenu";
+import { TrackContextMenu, TrackMenuButton } from "../TrackMenu";
 import { useSettings } from "@/lib/queries";
 import { usePulse } from "./Pulse";
 import { ArtistLinks } from "@/components/ArtistLinks";
@@ -31,7 +31,7 @@ export function NowPlayingSurface({ children, className = "", style, attrs }: { 
   // Lite mode: no bass pulse and no blurred cover (both cost a lot on weak devices).
   const fx = (settings?.visualizer ?? true) && !lite;
   const backdrop = useRef<BackdropHandle>(null);
-  usePulse(root, fx, backdrop);
+  usePulse(root, !lite, fx, backdrop);
   return (
     <div ref={root} data-now-playing data-cover-accent={accent && followCover ? "" : undefined} {...attrs} className={`isolate overflow-hidden bg-[#0E0F12] text-fg ${positioned ? "" : "relative"} ${className}`} style={{ ...vars, ...style }}>
       <Backdrop ref={backdrop} trackId={track?.hasCover && !lite ? track.id : undefined} fx={fx} />
@@ -133,8 +133,8 @@ export function MobileNowPlaying() {
         transition: start.current == null ? "transform 200ms var(--ease-out)" : "none",
       }}
     >
-      <div className="rp-backdrop" data-beat aria-hidden>
-        <i className="rp-floor" />
+      <div className="rp-backdrop" data-beat data-title={current.track.title} data-artist={current.track.artist} aria-hidden>
+        <i className="rp-floor" data-title={current.track.title} data-artist={current.track.artist} />
       </div>
       <div role="dialog" aria-modal aria-label={t("player.np.title")} className="flex min-h-0 flex-1 flex-col">
         {/* Equal side columns keep the title centred on the screen. */}
@@ -238,9 +238,21 @@ function CoverStage({ onLyrics }: { onLyrics: () => void }) {
   );
 }
 
+/** The value, kept `ms` longer when it goes away. */
+function useLinger<T>(value: T | null, ms: number): T | null {
+  const [kept, setKept] = useState(value);
+  useEffect(() => {
+    if (value !== null) return setKept(value);
+    const timer = window.setTimeout(() => setKept(null), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return value ?? kept;
+}
+
 /** Desktop right panel: Now Playing / Queue / Lyrics. */
 export function RightPanel() {
-  const panel = usePlayer((s) => s.panel);
+  const open = usePlayer((s) => s.panel);
+  const panel = useLinger(open, 180); // stays for its way out
   const setPanel = usePlayer((s) => s.setPanel);
   const current = useViewEntry();
   const idle = useIdle(3000);
@@ -251,7 +263,7 @@ export function RightPanel() {
     { key: "lyrics" as const, label: t("player.np.lyrics") },
   ];
   return (
-    <NowPlayingSurface className="np-panel hidden w-[var(--spacing-panel)] shrink-0 flex-col rounded-card lg:flex" attrs={{ "data-idle": idle ? "" : undefined }}>
+    <NowPlayingSurface className="np-panel hidden w-[var(--spacing-panel)] shrink-0 flex-col rounded-card lg:flex" attrs={{ "data-idle": idle ? "" : undefined, "data-leaving": open ? undefined : "" }}>
       <div className="flex h-14 shrink-0 items-center gap-1 px-2">
         <div role="tablist" className="flex flex-1 gap-1">
           {tabs.map((tb) => (
@@ -268,17 +280,21 @@ export function RightPanel() {
         </div>
         <IconButton icon="close" label={t("player.np.closePanel")} onClick={() => setPanel(null)} size={20} />
       </div>
-      <div className="min-h-0 flex-1">
+      <div key={panel} className={`min-h-0 flex-1 ${panel === "nowplaying" ? "" : "np-in"}`}>
         {panel === "nowplaying" &&
           (current ? (
             <div className="flex h-full flex-col overflow-y-auto px-4 pb-4">
-              <Cover trackId={current.track.id} hasCover={current.track.hasCover} size="100%" rounded="rounded-card" className="aspect-square !h-auto shadow-sheet" eager />
-              <div className="mt-4 flex items-start gap-2">
+              <TrackContextMenu track={current.track}>
+                <div className="np-in shrink-0">
+                  <Cover trackId={current.track.id} hasCover={current.track.hasCover} size="100%" rounded="rounded-card" className="aspect-square !h-auto shadow-sheet" eager />
+                </div>
+              </TrackContextMenu>
+              <div className="np-in mt-4 flex items-start gap-2 [--i:1]">
                 <TrackTitle />
                 <LikeCurrent np />
                 <TrackMenuButton track={current.track} />
               </div>
-              <div className="np-more">
+              <div className="np-more np-in [--i:2]">
                 <div className="min-h-0 overflow-hidden">
                   {current.track.album && <p className="mt-2 truncate text-body-sm text-np-fg-muted">{t("player.np.album", { album: current.track.album })}</p>}
                   <p className="mt-1 truncate text-body-sm text-np-fg-muted">
@@ -286,7 +302,7 @@ export function RightPanel() {
                   </p>
                 </div>
               </div>
-              <div className="mt-4 min-h-[240px] flex-1 overflow-hidden rounded-card bg-black/20">
+              <div className="np-in mt-4 min-h-[240px] [--i:3] flex-1 overflow-hidden rounded-card bg-black/20">
                 <div className="flex items-center justify-between px-4 pt-3">
                   <span className="text-overline uppercase text-np-fg-muted">{t("player.np.lyrics")}</span>
                   <button className="focus-ring rounded-xs text-label text-np-accent hover:underline" onClick={() => setPanel("lyrics")}>

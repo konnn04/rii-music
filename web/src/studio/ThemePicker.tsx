@@ -128,7 +128,7 @@ const HOOKS = [
   [".rp-title · .rp-artist", "studio.css.hook.title"],
   [".rp-line[data-state]", "studio.css.hook.line"],
   [".rp-romaji · .rp-translation", "studio.css.hook.sub"],
-  ["--beat · --energy · --progress", "studio.css.hook.vars"],
+  ["--beat · --energy · --progress · --clock", "studio.css.hook.vars"],
   ["--cover · --np-accent", "studio.css.hook.colors"],
   ["--lyric-on · --lyric-off · --lyric-glow", "studio.css.hook.lyric"],
 ];

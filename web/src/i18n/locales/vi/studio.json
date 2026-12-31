@@ -52,7 +52,11 @@
   },
   "romaji": {
     "title": "Phiên âm tiếng Nhật",
-    "hint": "Hiện cách đọc bằng chữ La-tinh dưới lời tiếng Nhật."
+    "hint": "Hiện cách đọc lời tiếng Nhật bằng chữ La-tinh.",
+    "main": "Lời chính",
+    "mainHint": "Dòng to sáng theo giọng hát. Dòng còn lại hiện nhỏ bên dưới.",
+    "original": "Lời gốc",
+    "asMain": "Romaji làm lời chính"
   },
   "translate": {
     "title": "Dịch lời",

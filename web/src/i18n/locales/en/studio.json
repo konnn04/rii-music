@@ -52,7 +52,11 @@
   },
   "romaji": {
     "title": "Romanise Japanese",
-    "hint": "Shows how to read Japanese lyrics in Latin letters."
+    "hint": "Shows how to read Japanese lyrics in Latin letters.",
+    "main": "Main line",
+    "mainHint": "The big line that lights up with the voice. The other one goes small under it.",
+    "original": "Original",
+    "asMain": "Romaji as the main line"
   },
   "translate": {
     "title": "Translate lyrics",

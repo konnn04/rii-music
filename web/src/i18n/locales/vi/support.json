@@ -1,0 +1,22 @@
+{
+  "title": "Góp ý",
+  "ask": "Bạn thấy {name} thế nào?",
+  "askHint": "Chấm sao và để lại vài dòng, mình sẽ sửa cho hay hơn.",
+  "later": "Để sau",
+  "never": "Không hỏi nữa",
+  "rating": "Đánh giá",
+  "stars": "{n} sao",
+  "kind": "Loại góp ý",
+  "idea": "Ý tưởng",
+  "bug": "Báo lỗi",
+  "other": "Khác",
+  "message": "Bạn thích gì, thiếu gì, lỗi ở đâu?",
+  "contact": "Email hoặc Discord nếu muốn được trả lời (không bắt buộc)",
+  "privacy": "Gửi kèm phiên bản app, ngôn ngữ và loại máy. Không gửi tên hay email của bạn.",
+  "send": "Gửi góp ý",
+  "thanks": "Cảm ơn bạn!",
+  "thanksHint": "Góp ý đã được gửi.",
+  "thanksDonate": "Góp ý đã được gửi. Nếu thích app, bạn có thể mời tác giả một ly cà phê.",
+  "donate": "Ủng hộ trên Ko-fi",
+  "about": "Góp ý hoặc ủng hộ để app ngày càng tốt hơn."
+}

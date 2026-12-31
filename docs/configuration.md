@@ -15,6 +15,9 @@ Settings come from `.env` (read at start-up, path from `ENV_FILE`) or real envir
 | `SMTP_FROM` | `SMTP_USERNAME` | Sender, `Name <address>` |
 | `DEFAULT_STORAGE_LIMIT_MB` | `2048` | Music storage for new accounts |
 | `LASTFM_API_KEY` | | Use Last.fm instead of Deezer for similar artists and tags |
+| `FEEDBACK_WEBHOOK_URL` | | Turns on feedback about the app and sends it to this address: a Discord or Slack webhook, or any http(s) URL that takes JSON. Keep it secret: whoever has it can post there. The browser never sees it |
+| `FEEDBACK_AFTER_HOURS` | `5` | Hours of listening after which a user is asked for feedback |
+| `KOFI_URL` | | Ko-fi page (`https://ko-fi.com/name` or just `name`), shown as a donate button in Settings → About and after sending feedback |
 | `DATA_DIR` | `./data` | Music, covers, previews, yt-dlp, `secret.key`, `cookies.txt` |
 | `PORT` | `8080` | HTTP port |
 | `TRUST_PROXY` | `false` (Docker: `true`) | Take the client IP from the reverse proxy |

@@ -56,6 +56,7 @@ internal/server/            HTTP API (net/http 1.22 routing), one file per area:
   share.go branding.go        signed share links + 30 s previews, site name/logo/SEO injection
   presence.go agentscripts.go Discord now-playing state, /agent.ps1 and /agent.sh
   playback.go rooms.go        device sync + remote control, Nghe chung (listen-together) rooms
+  support.go                  feedback about the app → webhook, Ko-fi link
   settings.go docs.go hub.go  user/server settings, OpenAPI table, per-user SSE hub
   agent/                      PowerShell and sh+python agent templates (go:embed)
 desktop.go                  desktop modes: RII_MODE=local (embedded PostgreSQL, vault, auto-login) / client (proxy)

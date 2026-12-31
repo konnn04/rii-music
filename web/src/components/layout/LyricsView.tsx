@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, type Lyrics } from "@/lib/api";
 import { queryClient, useLyrics } from "@/lib/queries";
 import { useViewTime, useViewTrack, ctl } from "@/player/view";
-import { activeIndex, parseLRC, useFxName, useActiveWords, usePlayerPrefs, useSetPrefs, useSubLines, type SubLines } from "@/lyrics/words";
+import { activeIndex, mainLines, parseLRC, useFxName, useActiveWords, usePlayerPrefs, useSetPrefs, useSubLines, type SubLines } from "@/lyrics/words";
 import { SungLine } from "@/lyrics/SungLine";
 import { openStudioPanel, useStudio } from "@/studio/state";
 import { fmtTime } from "@/lib/format";
@@ -19,7 +19,8 @@ import { useNet } from "@/player/net";
 export function useLyricLine(): string | null {
   const track = useViewTrack(); // the song on the bar: this device or the one being remote-controlled
   const { data } = useLyrics(track?.id);
-  const lines = useMemo(() => (data?.synced ? parseLRC(data.synced) : []), [data?.synced]);
+  const { main } = useSubLines(track?.id, data);
+  const lines = useMemo(() => (data?.synced ? mainLines(parseLRC(data.synced), main) : []), [data?.synced, main]);
   const { position } = useViewTime();
   if (!lines.length) return null;
   const i = activeIndex(lines, position + (data?.offsetMs ?? 0) / 1000);
@@ -31,7 +32,7 @@ export function VideoCaption() {
   const track = useViewTrack();
   const { data } = useLyrics(track?.id);
   const sub = useSubLines(track?.id, data);
-  const lines = useMemo(() => (data?.synced ? parseLRC(data.synced) : []), [data?.synced]);
+  const lines = useMemo(() => (data?.synced ? mainLines(parseLRC(data.synced), sub.main) : []), [data?.synced, sub.main]);
   const { position } = useViewTime();
   const offsetSec = (data?.offsetMs ?? 0) / 1000;
   const i = activeIndex(lines, position + offsetSec);
@@ -41,7 +42,7 @@ export function VideoCaption() {
   return (
     <p className="rp-caption" key={i}>
       <SungLine words={words} text={lines[i].text} fx={fx} offsetSec={offsetSec} />
-      <Under sub={sub} i={i} />
+      <Under sub={sub} i={i} orig={lines[i].orig} />
     </p>
   );
 }
@@ -114,8 +115,8 @@ export function LyricsView({ size = "md", className = "" }: { size?: "md" | "lg"
         <p className="mb-6 text-caption uppercase tracking-wider text-np-fg-muted">{t("player.lyrics.unsynced")}</p>
         {data.plain.split(/\r?\n/).map((l, i) => (
           <div key={i} className="rp-line min-h-[1.2em] py-0.5">
-            {l}
-            <Under sub={sub} i={i} />
+            {sub.main?.[i] || l}
+            <Under sub={sub} i={i} orig={sub.main?.[i] ? l : undefined} />
           </div>
         ))}
       </div>
@@ -185,9 +186,9 @@ function Center({ children }: { children: React.ReactNode }) {
   return <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-body text-np-fg-muted">{children}</div>;
 }
 
-/** Romaji and translation under a line. */
-export function Under({ sub, i }: { sub: SubLines; i: number }) {
-  const ro = sub.romaji?.[i];
+/** Romaji (or, when that is the main line, the original) and translation under a line. */
+export function Under({ sub, i, orig }: { sub: SubLines; i: number; orig?: string }) {
+  const ro = orig ?? sub.romaji?.[i];
   const tr = sub.translation?.[i];
   if (!ro && !tr) return null;
   return (
@@ -199,7 +200,7 @@ export function Under({ sub, i }: { sub: SubLines; i: number }) {
 }
 
 function Synced({ trackId, lyrics, size, sub }: { trackId: string; lyrics: Lyrics; size: "md" | "lg"; sub: SubLines }) {
-  const lines = useMemo(() => parseLRC(lyrics.synced), [lyrics.synced]);
+  const lines = useMemo(() => mainLines(parseLRC(lyrics.synced), sub.main), [lyrics.synced, sub.main]);
   const offsetSec = lyrics.offsetMs / 1000;
   const { position } = useViewTime();
   const box = useRef<HTMLDivElement>(null);
@@ -215,7 +216,7 @@ function Synced({ trackId, lyrics, size, sub }: { trackId: string; lyrics: Lyric
       const target = el.offsetTop - box.current.clientHeight * 0.38;
       box.current.scrollTo({ top: target, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
-  }, [active, sub.translation, sub.romaji]);
+  }, [active, sub.translation, sub.romaji, sub.main]);
 
   return (
     <div
@@ -239,7 +240,7 @@ function Synced({ trackId, lyrics, size, sub }: { trackId: string; lyrics: Lyric
             ${i === active ? "text-fg" : i < active ? "text-fg/35" : "text-fg/45 hover:text-fg/70"}`}
         >
           {i === active && l.text ? <SungLine words={words} text={l.text} fx={fx} offsetSec={offsetSec} /> : l.text || "♪"}
-          <Under sub={sub} i={i} />
+          <Under sub={sub} i={i} orig={l.orig} />
         </button>
       ))}
       <div className="h-[50%]" />

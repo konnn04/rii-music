@@ -44,6 +44,19 @@ export function LyricsSettings({ compact = false }: { compact?: boolean }) {
         />
       </Row>
       <Toggle label={t("studio.romaji.title")} hint={t("studio.romaji.hint")} on={p.romaji} set={(romaji) => set({ romaji })} />
+      {p.romaji && (
+        <Row label={t("studio.romaji.main")} hint={t("studio.romaji.mainHint")}>
+          <Segmented
+            label={t("studio.romaji.main")}
+            value={p.romajiMain ? "romaji" : "original"}
+            options={[
+              ["original", t("studio.romaji.original")],
+              ["romaji", "Romaji"],
+            ]}
+            onChange={(v) => set({ romajiMain: v === "romaji" })}
+          />
+        </Row>
+      )}
       <Toggle label={t("studio.translate.title")} hint={t("studio.translate.hint")} on={p.translate} set={(translate) => set({ translate })} />
       <TranslateSettings p={p} set={set} />
     </>

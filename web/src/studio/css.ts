@@ -8,11 +8,11 @@ export type Checked = { css: string; removed: number; error: boolean };
 /**
  * ".rp" means the player itself. Inside @scope browsers differ on whether that
  * matches the scope's own root; ":scope" always does. Tripled, so a theme wins
- * over the app's colours for the player.
+ * over the app's colours for the player. ".rp-mobile" is that same element.
  */
 function rootSelectors(rules: CSSRuleList) {
   for (const r of Array.from(rules)) {
-    if (r instanceof CSSStyleRule) r.selectorText = r.selectorText.replace(/\.rp(?![\w-])/g, ":scope:scope:scope");
+    if (r instanceof CSSStyleRule) r.selectorText = r.selectorText.replace(/\.rp(?![\w-])/g, ":scope:scope:scope").replace(/\.rp-mobile(?![\w-])/g, ":scope.rp-mobile");
     else if (r instanceof CSSGroupingRule) rootSelectors(r.cssRules);
   }
 }

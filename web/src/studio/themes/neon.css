@@ -16,24 +16,34 @@
   overflow: hidden;
   background: linear-gradient(180deg, rgb(14 2 40 / 0.86) 0 40%, rgb(74 10 102 / 0.82) 62%, #ff3fa8 62.2%, #16002e 62.6%);
 }
+/* Mountains on the horizon, and stars */
+.rp-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 37.6%;
+  background:
+    linear-gradient(180deg, #3a0a6e, #12002b) 0 100% / 100% 34% no-repeat;
+  clip-path: polygon(0 100%, 0 82%, 6% 74%, 11% 80%, 18% 66%, 24% 78%, 30% 86%, 37% 92%, 63% 92%, 70% 85%, 76% 76%, 82% 80%, 89% 64%, 95% 76%, 100% 70%, 100% 100%);
+  opacity: 0.95;
+}
 /* Sun */
 .rp-backdrop::before {
   content: "";
   position: absolute;
   left: 50%;
   bottom: 37.6%;
-  width: min(46vh, 60vw);
+  width: min(78vh, 62vw);
   aspect-ratio: 2 / 1;
   translate: -50% 0;
   border-radius: 999px 999px 0 0;
   background: linear-gradient(180deg, #ffd95e, #ff5f8f 60%, #c12bd6);
   mask: linear-gradient(#000 0 46%, transparent 46% 49%, #000 49% 61%, transparent 61% 66%, #000 66% 76%, transparent 76% 83%, #000 83% 90%, transparent 90%);
-  opacity: calc(0.22 + var(--energy, 0) * 0.25);
+  opacity: calc(0.42 + var(--energy, 0) * 0.35);
   scale: calc(1 + var(--beat, 0) * 0.05);
   transform-origin: 50% 100%;
 }
 /* Road: the lines are drawn once and slide; redrawing a surface this size takes
-   a whole laptop graphics chip. In steps: 30 pictures a second. */
+   a whole laptop graphics chip. --clock moves them together with everything else. */
 .rp-floor {
   display: block;
   left: -60%;
@@ -52,7 +62,7 @@
   background:
     repeating-linear-gradient(90deg, rgb(90 220 255 / 0.75) 0 2px, transparent 2px 90px),
     repeating-linear-gradient(180deg, rgb(90 220 255 / 0.75) 0 2px, transparent 2px 70px);
-  animation: road 1.6s steps(48) infinite;
+  transform: translateY(calc(mod(var(--clock, 0), 1.6) * 43.75px));
   will-change: transform;
 }
 /* Into the dark, near the viewer */
@@ -62,7 +72,6 @@
   inset: 0;
   background: linear-gradient(transparent, #16002e 85%);
 }
-.rp:not([data-playing]) .rp-floor::before { animation-play-state: paused; }
 .rp-wave {
   --wave-style: ring;
   --wave-color: #62e6ff;
@@ -76,10 +85,23 @@
 .rp-title {
   text-transform: uppercase;
   font-style: italic;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-weight: 900;
+  font-size: clamp(2rem, 3.6vw, 4rem);
+  letter-spacing: 0.01em;
   padding-inline: 0.5em;
-  text-shadow: 0 0 10px #ff4fb0, 0 0 34px #ff4fb0;
+  /* Chrome */
+  color: transparent;
+  background: linear-gradient(180deg, #f6fbff 18%, #8ad8ff 44%, #2b1a7a 52%, #ff8ad0 58%, #fff0fa 84%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  filter: drop-shadow(0 0 12px #ff4fb0);
 }
+/* The words on a billboard beside the road */
+.rp:not(.rp-mobile):not([data-lyrics="full"]) .rp-lyrics {
+  transform: perspective(1100px) rotateY(-17deg);
+  transform-origin: 100% 50%;
+}
+.rp-lyrics .rp-line { text-transform: uppercase; font-style: italic; font-weight: 800; }
 .rp-line[data-state="now"] { text-shadow: 0 0 22px rgb(255 79 176 / 0.55); }
-@keyframes road { to { transform: translateY(70px); } }
+/* The sun steps back when the words stand in front of it */
+.rp[data-lyrics="full"]:not(.rp-mobile) .rp-backdrop::before { opacity: 0.28; }

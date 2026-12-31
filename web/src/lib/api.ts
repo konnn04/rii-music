@@ -107,6 +107,8 @@ export type PlayerPrefs = {
   /** Highest picture height: 360, 480, 720 or 1080. */
   videoHeight: number;
   romaji: boolean;
+  /** Romaji is the line that lights up, the original goes under it. */
+  romajiMain: boolean;
   translate: boolean;
   /** "" = the interface language */
   translateTo: string;

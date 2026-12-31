@@ -6,7 +6,7 @@ import { useRemote } from "@/player/sync";
 import { usePlayback, usePlayer } from "@/player/store";
 import { engine } from "@/player/engine";
 import { clockNow } from "@/lyrics/clock";
-import { activeIndex, fxNow, lineWordsNow, parseLRC, type Line } from "@/lyrics/words";
+import { activeIndex, fxNow, lineWordsNow, mainLines, mainRomajiNow, parseLRC, type Line } from "@/lyrics/words";
 import { sendBars } from "@/mini/bars";
 import { sendLine, type Sung } from "@/mini/line";
 import { notify, toast } from "@/components/ui/Toast";
@@ -134,7 +134,7 @@ export async function setTaskbarWave(on: boolean): Promise<void> {
   taskbarWave = on;
 }
 
-let parsed: { synced: string; lines: Line[] } = { synced: "", lines: [] };
+let parsed: { synced: string; main?: string[]; lines: Line[] } = { synced: "", lines: [] };
 
 function sungNow(): Sung {
   const { track, playing } = viewNow();
@@ -147,7 +147,8 @@ function sungNow(): Sung {
     return null;
   }
   if (!data.synced) return null;
-  if (parsed.synced !== data.synced) parsed = { synced: data.synced, lines: parseLRC(data.synced) };
+  const main = mainRomajiNow(track.id, data);
+  if (parsed.synced !== data.synced || parsed.main !== main) parsed = { synced: data.synced, main, lines: mainLines(parseLRC(data.synced), main) };
   const pos = clockNow() + (data.offsetMs ?? 0) / 1000;
   const words: Record<number, SungWord[]> = {};
   const i = Math.max(0, activeIndex(parsed.lines, pos));

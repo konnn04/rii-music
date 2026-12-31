@@ -26,6 +26,7 @@ type PlayerPrefs struct {
 	VideoHeight int `json:"videoHeight"`
 	// Romanised Japanese and translation under each line.
 	Romaji       bool   `json:"romaji"`
+	RomajiMain   bool   `json:"romajiMain"` // romaji is the main line, the original goes under it
 	Translate    bool   `json:"translate"`
 	TranslateTo  string `json:"translateTo"`  // "" = the interface language
 	TranslateVia string `json:"translateVia"` // mymemory | libre | ai

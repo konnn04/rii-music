@@ -221,6 +221,11 @@ function LyricsMenu() {
               {t("studio.romaji.title")}
             </MenuItem>
           )}
+          {p.romaji && hasKana(data?.synced || data?.plain || "") && (
+            <MenuItem icon="lyrics" on={p.romajiMain} onSelect={() => set({ romajiMain: !p.romajiMain })}>
+              {t("studio.romaji.asMain")}
+            </MenuItem>
+          )}
           <DropdownMenu.Separator className="my-1 h-px bg-line" />
           <MenuItem icon="sliders" disabled={!track} onSelect={() => useStudio.setState({ lyricsTools: true })}>
             {t("studio.lyricsTools")}

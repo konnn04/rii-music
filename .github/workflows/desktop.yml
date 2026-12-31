@@ -46,7 +46,7 @@ jobs:
             goarch: amd64
             ext: .exe
             artifact_name: desktop-windows-x64
-          - os: macos-14
+          - os: macos-15
             target: aarch64-apple-darwin
             goos: darwin
             goarch: arm64

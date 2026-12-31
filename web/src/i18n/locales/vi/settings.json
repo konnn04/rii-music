@@ -193,7 +193,9 @@
     "taskbarLeft": "Bên trái",
     "taskbarRight": "Cạnh đồng hồ",
     "taskbarLyrics": "Hiện lời trên taskbar",
-    "taskbarLyricsHint": "Thẻ rộng ra và hiện câu đang hát. Rê chuột vào để thấy tên bài và nút điều khiển."
+    "taskbarLyricsHint": "Thẻ rộng ra và hiện câu đang hát. Rê chuột vào để thấy tên bài và nút điều khiển.",
+    "taskbarWave": "Sóng nhạc trên taskbar",
+    "taskbarWaveHint": "Mấy vạch nhỏ nhảy theo bài đang phát."
   },
   "device": {
     "name": "Tên thiết bị này",

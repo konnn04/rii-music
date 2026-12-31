@@ -2,14 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { t } from "@/i18n";
 import { BARS, receiveBars } from "./bars";
-import { receiveLine } from "./line";
+import { SungLine } from "@/lyrics/SungLine";
+import { cardClock, receiveLine, type CardLine } from "./line";
 import type { MiniCmd, MiniState } from "./MiniApp";
 import "./taskbar.css";
 
 /** The song on the Windows taskbar: no box of its own, it sits on the taskbar like Windows' own buttons. */
 export function TaskbarCard({ state, send }: { state: MiniState; send: (cmd: MiniCmd) => void }) {
-  const [line, setLine] = useState("");
-  useEffect(() => receiveLine(setLine), []);
+  const [line, setLine] = useState<CardLine | null>(null);
+  const [wave, setWave] = useState(true);
+  useEffect(() => receiveLine(setLine, setWave), []);
   return (
     <div className="tb" data-playing={state.playing ? "" : undefined} data-line={line ? "" : undefined}>
       <button type="button" className="tb-song" onClick={() => send("show")} title={t("player.miniOpenApp")}>
@@ -20,13 +22,15 @@ export function TaskbarCard({ state, send }: { state: MiniState; send: (cmd: Min
         </span>
         {line && (
           <span className="tb-lyric">
-            <span className="tb-line" key={line}>{line}</span>
+            <span className="tb-line" key={line.id}>
+              <SungLine words={line.words} text={line.text} fx={line.fx} offsetSec={0} clock={cardClock} />
+            </span>
             <span className="tb-artist">{state.title} · {state.artist}</span>
           </span>
         )}
       </button>
       <span className="tb-end">
-        <Bars playing={state.playing} />
+        {wave && <Bars playing={state.playing} />}
         <span className="tb-buttons">
           <button type="button" onClick={() => send("prev")} aria-label={t("ui.player.prevTrack")} title={t("ui.player.prevTrack")}>
             <Icon name="skip-back" size={15} />

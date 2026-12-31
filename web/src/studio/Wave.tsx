@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { onTick } from "@/lib/tick";
 import { engine } from "@/player/engine";
 import { useViewPlaying } from "@/player/view";
 
@@ -19,7 +20,7 @@ export function Wave({ place }: { place: "floor" | "art" }) {
     const N = 72;
     const raw = new Float32Array(N);
     const v = new Float32Array(N);
-    let style = "bars", color = "#fff", shown = false, checked = -1e9, drawn = 0, raf = 0;
+    let style = "bars", color = "#fff", shown = false, checked = -1e9, raf = 0;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (now - checked > 700) {
@@ -34,8 +35,7 @@ export function Wave({ place }: { place: "floor" | "art" }) {
         if (c.width !== w || c.height !== h) [c.width, c.height] = [w, h];
         if (!shown) g.clearRect(0, 0, c.width, c.height);
       }
-      if (!shown || now - drawn < 26) return;
-      drawn = now;
+      if (!onTick(now) || !shown) return;
       const real = live.current && engine.spectrum(raw);
       for (let i = 0; i < N; i++) {
         // Remote playback and simple mode have no spectrum: a calm swell instead.

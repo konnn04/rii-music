@@ -14,6 +14,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Empty, ErrorState, SectionHeader, Spinner } from "@/components/ui/misc";
 import { AlbumCard, ArtistCard, Shelf } from "@/components/Cards";
 import { ExtArtistCard } from "@/components/Recs";
+import { ArtistContextMenu, CollectionContextMenu } from "@/components/CollectionMenu";
 import { TrackList } from "@/components/TrackList";
 import { Field, openDialog } from "@/components/dialogs";
 import { toast } from "@/components/ui/Toast";
@@ -22,10 +23,15 @@ import { t, tn, tsv } from "@/i18n";
 import { FollowButton } from "@/components/Follow";
 
 /** Header for playlist / album / artist: big art + title + actions. */
-function DetailHeader({ art, kicker, title, meta, actions }: { art: ReactNode; kicker: string; title: string; meta: string; actions: ReactNode }) {
+function DetailHeader({ art, kicker, title, meta, actions, tracks, source }: { art: ReactNode; kicker: string; title: string; meta: string; actions: ReactNode; tracks: Track[]; source: Source }) {
+  const frame = <div className="w-[min(60vw,232px)] shrink-0 shadow-sheet md:w-[184px] lg:w-[232px] [&>*]:!w-full [&>*]:!h-auto [&>*]:aspect-square">{art}</div>;
   return (
     <header className="flex flex-col items-center gap-4 px-4 pb-6 pt-[calc(16px+env(safe-area-inset-top))] text-center md:flex-row md:items-end md:gap-6 md:px-6 md:pt-6 md:text-left lg:pt-2">
-      <div className="w-[min(60vw,232px)] shrink-0 shadow-sheet md:w-[184px] lg:w-[232px] [&>*]:!w-full [&>*]:!h-auto [&>*]:aspect-square">{art}</div>
+      {!tracks.length ? frame : source.type === "artist" ? (
+        <ArtistContextMenu name={source.name} inLibrary>{frame}</ArtistContextMenu>
+      ) : (
+        <CollectionContextMenu load={() => Promise.resolve(tracks)} source={source}>{frame}</CollectionContextMenu>
+      )}
       <div className="flex min-w-0 flex-col gap-2">
         <span className="text-overline uppercase text-fg-muted">{kicker}</span>
         <h1 className="line-clamp-2 break-words text-title-1 lg:text-display">{title}</h1>
@@ -136,7 +142,7 @@ export function PlaylistPage() {
 
   return (
     <div>
-      <DetailHeader art={art} kicker={kicker} title={displayName} meta={durationMeta(tracks)} actions={<PlayActions tracks={tracks} source={source} extra={menu} />} />
+      <DetailHeader tracks={tracks} source={source} art={art} kicker={kicker} title={displayName} meta={durationMeta(tracks)} actions={<PlayActions tracks={tracks} source={source} extra={menu} />} />
       {tracks.length === 0 ? (
         <Empty icon="playlist-add" title={p.id === "liked" ? t("detail.playlist.emptyLikedTitle") : t("detail.playlist.emptyTitle")}>
           {p.kind === "smart" ? t("detail.playlist.emptySmartBody") : t("detail.playlist.emptyBody")}
@@ -202,6 +208,8 @@ export function AlbumPage() {
   return (
     <div>
       <DetailHeader
+        tracks={data.tracks}
+        source={source}
         art={<Cover trackId={cover?.id} hasCover={!!cover} size="100%" rounded="rounded-card" />}
         kicker={t("detail.album.kicker")}
         title={name}
@@ -303,6 +311,8 @@ export function ArtistPage() {
   return (
     <div className="flex flex-col gap-8">
       <DetailHeader
+        tracks={data.tracks}
+        source={source}
         art={
           cover || !webPic ? (
             <Cover trackId={cover?.id} hasCover={!!cover} size="100%" rounded="rounded-full" />

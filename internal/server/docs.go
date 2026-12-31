@@ -44,7 +44,7 @@ var apiDocs = []apiDoc{
 	{"DELETE", "/api/tracks/{id}", "Thư viện", "Bỏ bài khỏi thư viện của bạn", "", nil, ``, ``},
 	{"GET", "/api/tracks/{id}/stream", "Thư viện", "File nhạc (hỗ trợ Range); download=1 để tải về với tên “Nghệ sĩ - Tên bài”", "", nil, ``, ``},
 	{"GET", "/api/tracks/{id}/video", "Thư viện", "MV của bài (BETA) và chỗ khớp với file nhạc: từ mốc at (ms của bài) trở đi, video ở giây của bài + offset. Lần đầu mất vài giây; 404 no_video khi không có", "", nil, ``, `{"videoId":"…","title":"…","sync":[{"at":0,"offset":12340}]}`},
-	{"GET", "/api/tracks/{id}/video/stream", "Thư viện", "Hình của MV, không có tiếng, phát thẳng từ YouTube qua máy chủ, không lưu lại (hỗ trợ Range); h = 480, 720 (mặc định) hoặc 1080", "", []string{"h"}, ``, ``},
+	{"GET", "/api/tracks/{id}/video/stream", "Thư viện", "Hình của MV, không có tiếng, phát thẳng từ YouTube qua máy chủ, không lưu lại (hỗ trợ Range); h = 360, 480, 720 (mặc định) hoặc 1080, là độ cao tối đa", "", []string{"h"}, ``, ``},
 	{"GET", "/api/tracks/{id}/cover", "Thư viện", "Ảnh bìa 720×720 JPEG", "", nil, ``, ``},
 	{"GET", "/api/tracks/{id}/lyrics", "Lời bài hát", "Lời của bạn (của bạn chọn → cộng đồng chọn → tự động)", "", nil, ``, `{"plain":"…","synced":"[00:12.30] …","source":"lrclib","offsetMs":0,"choice":"auto"}`},
 	{"GET", "/api/tracks/{id}/similar", "Thư viện", "Bài nghe giống (đặc trưng âm thanh, phong cách)", "", nil, ``, ``},

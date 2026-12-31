@@ -11,7 +11,7 @@ import { openKaraoke } from "@/karaoke/store";
 import { t } from "@/i18n";
 import { ArtistLinks } from "@/components/ArtistLinks";
 import { SoundButton } from "@/components/SoundButton";
-import { TrackMenuButton } from "@/components/TrackMenu";
+import { TrackContextMenu, TrackMenuButton } from "@/components/TrackMenu";
 import { LikeCurrent, SeekBar, Transport, VolumeControl } from "@/components/layout/controls";
 import { LyricsView } from "@/components/layout/LyricsView";
 import { NowPlayingSurface } from "@/components/layout/NowPlaying";
@@ -19,7 +19,7 @@ import { IconButton } from "@/components/ui/Button";
 import { Cover } from "@/components/ui/Cover";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { openStudioPanel, useStudio } from "./state";
-import { SongVideo, useTrackVideo, useVideoFull } from "./Video";
+import { SongVideo, useNextVideo, useTrackVideo, useVideoFull } from "./Video";
 import { Wave } from "./Wave";
 import "./studio.css";
 
@@ -63,11 +63,12 @@ export function Artwork() {
 /** The artwork, or the song's video once it can play (BETA). */
 export function Visual({ full = false }: { full?: boolean }) {
   const v = useTrackVideo();
+  const next = useNextVideo();
   const [ready, setReady] = useState(false);
   return (
     <div className="rp-visual" data-video={v && ready ? "" : undefined}>
       <Artwork />
-      {v && <SongVideo key={v.id} id={v.id} video={v.video} full={full} onReady={setReady} />}
+      {[v, next?.id !== v?.id ? next : undefined].map((x, i) => x && <SongVideo key={x.id} id={x.id} video={x.video} full={full} standby={i > 0} onReady={setReady} />)}
     </div>
   );
 }
@@ -90,6 +91,11 @@ function Studio() {
   const videoFull = useVideoFull((s) => s.on) && hasVideo;
   // While a song plays and nobody touches anything, only the song stays on screen.
   const hidden = useIdle(3000) && playing && !panel;
+  // Two buttons until pointed at; a tap opens the rest on touch screens.
+  const [tools, setTools] = useState(false);
+  useEffect(() => {
+    if (hidden) setTools(false);
+  }, [hidden]);
   const fade = `transition-opacity duration-500 ${hidden ? "pointer-events-none opacity-0" : ""}`;
 
   useEffect(() => {
@@ -109,8 +115,8 @@ function Studio() {
       style={style}
       attrs={videoFull ? { ...attrs, "data-video-full": "", "data-lyrics": "side" } : attrs}
     >
-      <div className="rp-backdrop" data-beat aria-hidden>
-        <i className="rp-floor" />
+      <div className="rp-backdrop" data-beat data-title={track?.title} data-artist={track?.artist} aria-hidden>
+        <i className="rp-floor" data-title={track?.title} data-artist={track?.artist} />
       </div>
       {!lite && <Wave place="floor" />}
       <header className={`rp-top flex shrink-0 items-center gap-3 px-5 pt-4 ${p.lyrics === "full" && !videoFull ? "" : fade}`}>
@@ -125,19 +131,34 @@ function Studio() {
             </>
           )}
         </div>
-        <div className={`rp-tools flex shrink-0 items-center rounded-full bg-white/10 p-1 ${fade}`}>
-          <LyricsMenu />
-          {hasVideo && <TopButton icon="video" label={t(videoFull ? "studio.video.small" : "studio.video.full")} active={videoFull} onClick={() => useVideoFull.setState({ on: !videoFull })} />}
-          <TopButton icon="palette" label={t("studio.open")} active={panel} onClick={() => (panel ? useStudio.setState({ panel: false, draft: null }) : openStudioPanel())} />
-          <TopButton icon="mic" label={t("karaoke.open")} shortcut="K" onClick={() => openKaraoke(true)} />
-          {isDesktop() && <TopButton icon="devices" label={t("studio.mini")} onClick={() => void toggleMiniPlayer()} />}
+        <div className={`rp-tools flex shrink-0 items-center rounded-full bg-white/10 p-1 ${fade}`} data-open={tools ? "" : undefined}>
+          <span className="rp-tools-thumb">
+            <TopButton icon="more" label={t("studio.tools")} tooltip={false} aria-expanded={tools} onClick={() => setTools(!tools)} />
+          </span>
+          <div className="rp-tools-more">
+            <div className="flex min-w-0 items-center overflow-hidden">
+              <LyricsMenu />
+              {hasVideo && <TopButton icon="video" label={t(videoFull ? "studio.video.small" : "studio.video.full")} active={videoFull} onClick={() => useVideoFull.setState({ on: !videoFull })} />}
+              <TopButton icon="palette" label={t("studio.open")} active={panel} onClick={() => (panel ? useStudio.setState({ panel: false, draft: null }) : openStudioPanel())} />
+              <TopButton icon="mic" label={t("karaoke.open")} shortcut="K" onClick={() => openKaraoke(true)} />
+              {isDesktop() && <TopButton icon="devices" label={t("studio.mini")} onClick={() => void toggleMiniPlayer()} />}
+            </div>
+          </div>
           <TopButton icon="close" label={t("studio.close")} shortcut="Esc" onClick={close} />
         </div>
       </header>
 
       <main className="rp-body" onClick={videoFull ? () => useVideoFull.setState({ on: false }) : undefined}>
         <section className="rp-stage">
-          <Visual full={videoFull} />
+          {track ? (
+            <TrackContextMenu track={track}>
+              <div className="flex w-full justify-center">
+                <Visual full={videoFull} />
+              </div>
+            </TrackContextMenu>
+          ) : (
+            <Visual full={videoFull} />
+          )}
           <div className="rp-info">
             <h2 className="rp-title" title={track?.title}>
               {track?.title ?? t("player.lyrics.nothingPlaying")}

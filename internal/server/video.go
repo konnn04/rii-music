@@ -34,7 +34,19 @@ import (
 const (
 	videoVersion    = 1 // bump when the matching changes
 	videoCandidates = 3
+
+	defaultVideoHeight = 720
 )
+
+// H.264, which plays everywhere, goes up to 1080p on YouTube.
+var videoHeights = []int{360, 480, 720, 1080}
+
+func videoHeight(h int) int {
+	if slices.Contains(videoHeights, h) {
+		return h
+	}
+	return defaultVideoHeight
+}
 
 // videoSync: from At (ms in the song) on, the video is at song time + Offset.
 type videoSync struct {
@@ -502,7 +514,7 @@ func (s *Server) handleTrackVideo(w http.ResponseWriter, r *http.Request) {
 		httpErrorCode(w, http.StatusBadGateway, "video_unavailable", "Không lấy được video từ YouTube")
 	default:
 		// The player asks for the picture next: getting its link takes seconds.
-		go s.videoLink(context.Background(), v.VideoID, 720, false)
+		go s.videoLink(context.Background(), v.VideoID, s.settingsView(userOf(r).ID).Player.VideoHeight, false)
 		writeJSON(w, http.StatusOK, v)
 	}
 }
@@ -519,10 +531,8 @@ func (s *Server) handleTrackVideoStream(w http.ResponseWriter, r *http.Request) 
 		httpErrorCode(w, http.StatusNotFound, "no_video", "Bài này không có video")
 		return
 	}
-	height := 720
-	if h := r.URL.Query().Get("h"); h == "480" || h == "1080" {
-		height, _ = strconv.Atoi(h)
-	}
+	asked, _ := strconv.Atoi(r.URL.Query().Get("h"))
+	height := videoHeight(asked)
 	for attempt := range 2 {
 		in, err := s.videoLink(r.Context(), v.VideoID, height, attempt > 0)
 		if err != nil {

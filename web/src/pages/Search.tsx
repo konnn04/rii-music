@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ContextMenu } from "radix-ui";
+import { ExtraContextMenu } from "@/components/CollectionMenu";
 import { queryClient, useJobs, useWebSearch } from "@/lib/queries";
 import { useQuery } from "@tanstack/react-query";
 import { playNextWeb, playWeb, queueWeb, usePendingPlay, usePendingQueue } from "@/lib/playweb";
@@ -175,19 +176,30 @@ const HINT: Record<WebKind, string> = {
 /** Album or playlist: tap to see its songs, play them, or save it as a playlist. */
 export function CollectionRow({ r }: { r: WebResult }) {
   const [open, setOpen] = useState(false);
+  const play = async () => {
+    try {
+      const d = await queryClient.fetchQuery({ queryKey: ["webList", r.id], queryFn: () => api<WebList>(`/api/web/list?id=${encodeURIComponent(r.id)}`), staleTime: 60_000 });
+      const got = await playWebList(r.id, r.title, d.tracks);
+      if (got && got.downloading > 0) notify({ icon: "download", text: tn("search.collection.playDownloading", got.downloading) });
+    } catch (e) {
+      toast((e as Error).message, "error");
+    }
+  };
   return (
     <li>
-      <button className="focus-ring flex min-h-16 w-full items-center gap-3 rounded-control px-2 py-2 text-left hover:bg-surface-1" onClick={() => setOpen(true)}>
-        <img src={r.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-12 shrink-0 rounded-xs bg-surface-3 object-cover md:size-14" />
-        <div className="min-w-0 flex-1">
-          <div className="line-clamp-2 text-body-sm md:text-body">
-            {r.inLibrary && <Icon name="download-done" size={16} className="mr-1 inline -translate-y-px text-fg-muted" aria-label={t("search.collection.saved")} />}
-            {r.title}
+      <ExtraContextMenu items={[{ icon: "chevron-right", label: t("ui.menu.open"), run: () => setOpen(true) }, { icon: "play", label: t("ui.menu.play"), run: () => void play() }]}>
+        <button className="focus-ring flex min-h-16 w-full items-center gap-3 rounded-control px-2 py-2 text-left hover:bg-surface-1" onClick={() => setOpen(true)}>
+          <img src={r.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-12 shrink-0 rounded-xs bg-surface-3 object-cover md:size-14" />
+          <div className="min-w-0 flex-1">
+            <div className="line-clamp-2 text-body-sm md:text-body">
+              {r.inLibrary && <Icon name="download-done" size={16} className="mr-1 inline -translate-y-px text-fg-muted" aria-label={t("search.collection.saved")} />}
+              {r.title}
+            </div>
+            <div className="truncate text-caption text-fg-muted">{[r.artist, r.album].filter(Boolean).join(" · ")}</div>
           </div>
-          <div className="truncate text-caption text-fg-muted">{[r.artist, r.album].filter(Boolean).join(" · ")}</div>
-        </div>
-        <Icon name="chevron-right" size={20} className="shrink-0 text-fg-muted" />
-      </button>
+          <Icon name="chevron-right" size={20} className="shrink-0 text-fg-muted" />
+        </button>
+      </ExtraContextMenu>
       {open && <CollectionDialog r={r} onClose={() => setOpen(false)} />}
     </li>
   );

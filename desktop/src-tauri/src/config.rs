@@ -27,6 +27,9 @@ pub struct DesktopConfig {
     /// The lyric line being sung on that card, which is wider then.
     #[serde(default)]
     pub taskbar_lyrics: bool,
+    /// The little wave on that card.
+    #[serde(default = "default_true")]
+    pub taskbar_wave: bool,
 }
 
 fn default_off() -> String {
@@ -44,6 +47,7 @@ impl Default for DesktopConfig {
             start_minimized: false,
             taskbar_player: default_off(),
             taskbar_lyrics: false,
+            taskbar_wave: true,
         }
     }
 }

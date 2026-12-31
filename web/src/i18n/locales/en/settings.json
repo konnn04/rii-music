@@ -193,7 +193,9 @@
     "taskbarLeft": "Left",
     "taskbarRight": "By the clock",
     "taskbarLyrics": "Lyrics on the taskbar",
-    "taskbarLyricsHint": "The card gets wider and shows the line being sung. Point at it for the song's name and the buttons."
+    "taskbarLyricsHint": "The card gets wider and shows the line being sung. Point at it for the song's name and the buttons.",
+    "taskbarWave": "Wave on the taskbar",
+    "taskbarWaveHint": "The little bars that move with the song."
   },
   "device": {
     "name": "This device's name",

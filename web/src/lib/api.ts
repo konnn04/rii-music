@@ -104,6 +104,8 @@ export type PlayerPrefs = {
   words: "voice" | "linear" | "line";
   /** BETA: stream the music video in the full player. */
   video: boolean;
+  /** Highest picture height: 360, 480, 720 or 1080. */
+  videoHeight: number;
   romaji: boolean;
   translate: boolean;
   /** "" = the interface language */

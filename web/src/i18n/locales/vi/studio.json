@@ -3,7 +3,9 @@
     "title": "Xem cả video",
     "hint": "Trình phát toàn màn hình hiện MV của bài nếu tìm thấy. Nhạc vẫn là file đã tải; video chỉ phát trực tuyến, không lưu về máy, nên tốn thêm mạng.",
     "full": "Video toàn màn hình",
-    "small": "Thu nhỏ video"
+    "small": "Thu nhỏ video",
+    "quality": "Độ phân giải tối đa",
+    "qualityHint": "Càng cao càng nét và càng tốn mạng. Video không có mức này thì dùng mức thấp hơn gần nhất."
   },
   "title": "Giao diện & lời",
   "open": "Giao diện và hiệu ứng lời",
@@ -79,7 +81,10 @@
     "wave": "Sóng biển",
     "neon": "Neon",
     "poster": "Áp phích",
-    "cassette": "Băng cassette"
+    "cassette": "Băng cassette",
+    "terminal": "Dòng lệnh",
+    "planet": "Hành tinh",
+    "kinetic": "Chữ động"
   },
   "css": {
     "title": "CSS của riêng bạn",
@@ -109,9 +114,10 @@
       "title": "Tên bài và nghệ sĩ",
       "line": "Câu hát: past, now hoặc next",
       "sub": "Phiên âm và bản dịch",
-      "vars": "Nhịp, độ lớn và tiến độ bài, từ 0 đến 1",
+      "vars": "Nhịp, độ lớn, tiến độ bài (0 đến 1) và số giây đang phát",
       "colors": "Ảnh bìa và màu nhấn",
       "lyric": "Màu chữ đã hát, chưa hát và quầng sáng"
     }
-  }
+  },
+  "tools": "Các nút khác"
 }

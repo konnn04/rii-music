@@ -4,6 +4,8 @@ import { queryClient } from "@/lib/queries";
 import { ctl, viewNow } from "@/player/view";
 import { useRemote } from "@/player/sync";
 import { usePlayback, usePlayer } from "@/player/store";
+import { engine } from "@/player/engine";
+import { sendBars } from "@/mini/bars";
 import { notify, toast } from "@/components/ui/Toast";
 import { t, lang } from "@/i18n";
 
@@ -205,6 +207,7 @@ export function initDesktop(): void {
   }, 15_000);
 
   startDiscord();
+  sendBars((out) => usePlayback.getState().isPlaying && engine.spectrum(out)); // the wave on the taskbar
   // Tray menu and taskbar buttons in the app's language (the page reloads on a change).
   window.__TAURI__?.core?.invoke("set_language", { lang }).catch(() => {});
 

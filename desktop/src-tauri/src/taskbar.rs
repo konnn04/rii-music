@@ -11,6 +11,7 @@ use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder};
 use windows::core::w;
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST};
+use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::WindowsAndMessaging::{
     FindWindowExW, FindWindowW, GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, IsWindow, SetWindowLongPtrW, SetWindowPos,
@@ -92,6 +93,7 @@ pub fn close(app: &AppHandle) {
 fn follow(app: AppHandle, raw: usize, run: u64) {
     let hwnd = HWND(raw as *mut c_void);
     let mut last: Option<(i32, i32, i32, i32)> = None;
+    let mut tick = 0u32;
     while RUN.load(Ordering::SeqCst) == run && unsafe { IsWindow(Some(hwnd)) }.as_bool() {
         let playing = app
             .state::<AppState>()
@@ -115,6 +117,15 @@ fn follow(app: AppHandle, raw: usize, run: u64) {
                 None => {}
             }
         }
+        // The card has no background: its text must suit the taskbar's colour.
+        // Sent again now and then, for a page that has just loaded.
+        if tick % 8 == 0 {
+            if let Some(win) = app.get_webview_window(LABEL) {
+                let shade = if unsafe { light_taskbar() } { "light" } else { "dark" };
+                let _ = win.eval(format!("document.documentElement.dataset.bar='{shade}'"));
+            }
+        }
+        tick = tick.wrapping_add(1);
         last = spot;
         std::thread::sleep(Duration::from_millis(250));
     }
@@ -155,6 +166,22 @@ unsafe fn spot(left: bool) -> Option<(i32, i32, i32, i32)> {
         edge - w - px(6.0)
     };
     Some((x, b.top + px(4.0), w, h))
+}
+
+/// Windows' own setting for the taskbar, which can differ from the one for apps.
+unsafe fn light_taskbar() -> bool {
+    let mut v = 0u32;
+    let mut n = std::mem::size_of::<u32>() as u32;
+    let ok = RegGetValueW(
+        HKEY_CURRENT_USER,
+        w!("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
+        w!("SystemUsesLightTheme"),
+        RRF_RT_REG_DWORD,
+        None,
+        Some(&mut v as *mut u32 as *mut c_void),
+        Some(&mut n),
+    );
+    ok.is_ok() && v == 1
 }
 
 /// Does the window in front cover the whole monitor (a game, a video)?

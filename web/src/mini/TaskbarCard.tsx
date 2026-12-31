@@ -1,20 +1,29 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { t } from "@/i18n";
 import { BARS, receiveBars } from "./bars";
+import { receiveLine } from "./line";
 import type { MiniCmd, MiniState } from "./MiniApp";
 import "./taskbar.css";
 
 /** The song on the Windows taskbar: no box of its own, it sits on the taskbar like Windows' own buttons. */
 export function TaskbarCard({ state, send }: { state: MiniState; send: (cmd: MiniCmd) => void }) {
+  const [line, setLine] = useState("");
+  useEffect(() => receiveLine(setLine), []);
   return (
-    <div className="tb" data-playing={state.playing ? "" : undefined}>
+    <div className="tb" data-playing={state.playing ? "" : undefined} data-line={line ? "" : undefined}>
       <button type="button" className="tb-song" onClick={() => send("show")} title={t("player.miniOpenApp")}>
         {state.cover ? <img key={state.cover} src={state.cover} alt="" draggable={false} className="tb-cover" onError={(e) => (e.currentTarget.style.visibility = "hidden")} /> : <Icon name="music-note" size={18} />}
         <span className="tb-text" key={state.title}>
           <span className="tb-title">{state.title || t("ui.player.nothingPlaying")}</span>
           <span className="tb-artist">{state.artist}</span>
         </span>
+        {line && (
+          <span className="tb-lyric">
+            <span className="tb-line" key={line}>{line}</span>
+            <span className="tb-artist">{state.title} · {state.artist}</span>
+          </span>
+        )}
       </button>
       <span className="tb-end">
         <Bars playing={state.playing} />

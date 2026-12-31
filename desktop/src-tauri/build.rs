@@ -20,6 +20,8 @@ const COMMANDS: &[&str] = &[
     "set_language",
     "get_taskbar_player",
     "set_taskbar_player",
+    "get_taskbar_lyrics",
+    "set_taskbar_lyrics",
     "frame_state",
     "frame_cmd",
 ];

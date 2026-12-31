@@ -28,7 +28,7 @@ import { useIsMobile } from "@/lib/useMedia";
 import { UI_SCALES, getUiScale, setUiScale } from "@/lib/uiScale";
 import { undoDislike, useDisliked } from "@/lib/dislike";
 import { setLiteMode, useLite, type LiteMode } from "@/lib/lite";
-import { getDesktopAutostart, isDesktop, openDesktopPath, pickDesktopFolder, setDesktopAutostart, getTaskbarPlayer, setTaskbarPlayer, type TaskbarPlace, useAppMode, checkDesktopUpdate, installDesktopUpdate, type DesktopUpdate } from "@/lib/desktop";
+import { getDesktopAutostart, isDesktop, openDesktopPath, pickDesktopFolder, setDesktopAutostart, getTaskbarPlayer, setTaskbarPlayer, getTaskbarLyrics, setTaskbarLyrics, type TaskbarPlace, useAppMode, checkDesktopUpdate, installDesktopUpdate, type DesktopUpdate } from "@/lib/desktop";
 import { browserDeviceName, customDeviceName, deviceName, setCustomDeviceName } from "@/player/sync";
 import { clearInstrumentals } from "@/karaoke/separate";
 import { setKaraokeModel, useKaraoke } from "@/karaoke/store";
@@ -781,30 +781,48 @@ function UpdateRow() {
 /** The song playing now, on the Windows taskbar. */
 function TaskbarRow() {
   const [place, setPlace] = useState<TaskbarPlace | null>(null);
+  const [lyrics, setLyrics] = useState<boolean | null>(null);
   useEffect(() => {
     void getTaskbarPlayer().then(setPlace);
+    void getTaskbarLyrics().then(setLyrics);
   }, []);
   if (!place) return null; // not Windows, or an older app
   return (
-    <Row label={t("settings.desktop.taskbar")} hint={t("settings.desktop.taskbarHint")}>
-      <Segmented
-        label={t("settings.desktop.taskbar")}
-        value={place}
-        options={[
-          ["off", t("settings.desktop.taskbarOff")],
-          ["left", t("settings.desktop.taskbarLeft")],
-          ["right", t("settings.desktop.taskbarRight")],
-        ]}
-        onChange={(v) => {
-          const before = place;
-          setPlace(v as TaskbarPlace);
-          void setTaskbarPlayer(v as TaskbarPlace).catch((e: unknown) => {
-            setPlace(before);
-            toast(String((e as Error)?.message ?? e), "error");
-          });
-        }}
-      />
-    </Row>
+    <>
+      <Row label={t("settings.desktop.taskbar")} hint={t("settings.desktop.taskbarHint")}>
+        <Segmented
+          label={t("settings.desktop.taskbar")}
+          value={place}
+          options={[
+            ["off", t("settings.desktop.taskbarOff")],
+            ["left", t("settings.desktop.taskbarLeft")],
+            ["right", t("settings.desktop.taskbarRight")],
+          ]}
+          onChange={(v) => {
+            const before = place;
+            setPlace(v as TaskbarPlace);
+            void setTaskbarPlayer(v as TaskbarPlace).catch((e: unknown) => {
+              setPlace(before);
+              toast(String((e as Error)?.message ?? e), "error");
+            });
+          }}
+        />
+      </Row>
+      {place !== "off" && lyrics !== null && (
+        <Toggle
+          label={t("settings.desktop.taskbarLyrics")}
+          hint={t("settings.desktop.taskbarLyricsHint")}
+          on={lyrics}
+          set={(on) => {
+            setLyrics(on);
+            void setTaskbarLyrics(on).catch((e: unknown) => {
+              setLyrics(!on);
+              toast(String((e as Error)?.message ?? e), "error");
+            });
+          }}
+        />
+      )}
+    </>
   );
 }
 

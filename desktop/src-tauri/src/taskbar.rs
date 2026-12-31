@@ -21,6 +21,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 const LABEL: &str = "taskbar";
 const WIDTH: f64 = 232.0;
+/// With the lyrics; less on a narrow taskbar.
+const WIDTH_LYRICS: f64 = 380.0;
 
 /// Bumped to end the loop that follows the taskbar.
 static RUN: AtomicU64 = AtomicU64::new(0);
@@ -101,7 +103,8 @@ fn follow(app: AppHandle, raw: usize, run: u64) {
             .lock()
             .map(|n| !n.title.is_empty())
             .unwrap_or(false);
-        let spot = if playing { unsafe { spot(place(&app) == "left") } } else { None };
+        let lyrics = app.state::<AppState>().config.lock().map(|c| c.taskbar_lyrics).unwrap_or(false);
+        let spot = if playing { unsafe { spot(place(&app) == "left", lyrics) } } else { None };
         unsafe {
             match spot {
                 // Again each time: the taskbar puts itself on top when it is used.
@@ -132,7 +135,7 @@ fn follow(app: AppHandle, raw: usize, run: u64) {
 }
 
 /// Where the card goes (x, y, width, height in pixels), or None when it must hide.
-unsafe fn spot(left: bool) -> Option<(i32, i32, i32, i32)> {
+unsafe fn spot(left: bool, lyrics: bool) -> Option<(i32, i32, i32, i32)> {
     let bar = FindWindowW(w!("Shell_TrayWnd"), None).ok()?;
     let mut b = RECT::default();
     GetWindowRect(bar, &mut b).ok()?;
@@ -151,7 +154,8 @@ unsafe fn spot(left: bool) -> Option<(i32, i32, i32, i32)> {
     }
     let scale = GetDpiForWindow(bar).max(96) as f64 / 96.0;
     let px = |v: f64| (v * scale).round() as i32;
-    let (w, h) = (px(WIDTH), bh - px(8.0));
+    let w = if lyrics { px(WIDTH_LYRICS).min(bw / 4).max(px(WIDTH)) } else { px(WIDTH) };
+    let h = bh - px(8.0);
     let x = if left {
         b.left + px(8.0)
     } else {

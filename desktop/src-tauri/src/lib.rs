@@ -256,6 +256,7 @@ fn save_setup(app: AppHandle, mut config: DesktopConfig) -> Result<(), String> {
     // Not on the setup screen: keep what Settings chose.
     if let Ok(cur) = app.state::<AppState>().config.lock() {
         config.taskbar_player = cur.taskbar_player.clone();
+        config.taskbar_lyrics = cur.taskbar_lyrics;
     }
     config::save_config(&app, &config)?;
     apply_autostart(&app, config.autostart);
@@ -352,6 +353,22 @@ async fn set_taskbar_player(app: AppHandle, place: String) -> Result<(), String>
     }
     #[cfg(windows)]
     taskbar::sync(&app);
+    Ok(())
+}
+
+/// Does the card on the taskbar show the lyrics?
+#[tauri::command]
+async fn get_taskbar_lyrics(app: AppHandle) -> bool {
+    app.state::<AppState>().config.lock().map(|c| c.taskbar_lyrics).unwrap_or(false)
+}
+
+#[tauri::command]
+async fn set_taskbar_lyrics(app: AppHandle, on: bool) -> Result<(), String> {
+    // taskbar.rs reads it as it follows the taskbar.
+    if let Ok(mut cfg) = app.state::<AppState>().config.lock() {
+        cfg.taskbar_lyrics = on;
+        config::save_config(&app, &cfg)?;
+    }
     Ok(())
 }
 
@@ -557,6 +574,8 @@ pub fn run() {
             set_language,
             get_taskbar_player,
             set_taskbar_player,
+            get_taskbar_lyrics,
+            set_taskbar_lyrics,
             frame::frame_state,
             frame::frame_cmd
         ])

@@ -24,6 +24,9 @@ pub struct DesktopConfig {
     /// The current song on the Windows taskbar: off, left or right.
     #[serde(default = "default_off")]
     pub taskbar_player: String,
+    /// The lyric line being sung on that card, which is wider then.
+    #[serde(default)]
+    pub taskbar_lyrics: bool,
 }
 
 fn default_off() -> String {
@@ -40,6 +43,7 @@ impl Default for DesktopConfig {
             close_to_tray: true,
             start_minimized: false,
             taskbar_player: default_off(),
+            taskbar_lyrics: false,
         }
     }
 }

@@ -191,7 +191,9 @@
     "taskbarHint": "Thẻ nhỏ nằm trên taskbar Windows, có nút phát. Tự ẩn khi có ứng dụng toàn màn hình.",
     "taskbarOff": "Tắt",
     "taskbarLeft": "Bên trái",
-    "taskbarRight": "Cạnh đồng hồ"
+    "taskbarRight": "Cạnh đồng hồ",
+    "taskbarLyrics": "Hiện lời trên taskbar",
+    "taskbarLyricsHint": "Thẻ rộng ra và hiện câu đang hát. Rê chuột vào để thấy tên bài và nút điều khiển."
   },
   "device": {
     "name": "Tên thiết bị này",

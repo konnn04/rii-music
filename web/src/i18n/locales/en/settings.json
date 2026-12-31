@@ -191,7 +191,9 @@
     "taskbarHint": "A small card on the Windows taskbar with a play button. Hides while an app is full screen.",
     "taskbarOff": "Off",
     "taskbarLeft": "Left",
-    "taskbarRight": "By the clock"
+    "taskbarRight": "By the clock",
+    "taskbarLyrics": "Lyrics on the taskbar",
+    "taskbarLyricsHint": "The card gets wider and shows the line being sung. Point at it for the song's name and the buttons."
   },
   "device": {
     "name": "This device's name",

@@ -58,6 +58,8 @@ Shared LRCLIB result per track plus per-user choices; resolution order is mine >
 
 **Drawing.** `SungLine` writes `--p` and `data-s` on each word every frame, outside React. Measured words ease out (they flash on with the voice, then settle; `data-sung`), evenly spread ones move at constant speed; `lyrics/fx.css` turns them into the effect.
 
+**Romaji as the main line** (`player.romajiMain`): `mainLines` puts the romaji in `Line.text` and keeps the original in `Line.orig`, so every view (player, karaoke, video caption, taskbar) shows it without knowing. Word times belong to the original words; `romajiWords` (`lyrics/romaji.ts`) carries them over by syllable: kana count one each, kanji share the syllables that are left.
+
 ## Player themes
 
 Everything that moves with the music (`Pulse.ts`, the spectrum, the words) draws in the same frame, chosen by `onTick` in `lib/tick.ts`; separate timers would make a fast screen compose the window for almost every frame.
@@ -144,6 +146,10 @@ A day counts with at least 10 minutes of listening (`listen_events.played_ms`, d
 Files: `web/src/lib/lite.ts`, `styles/app.css`.
 
 `<html data-lite>` turns off blur, the bass pulse, the blurred cover background, view transitions and most animations. Auto mode turns it on for low-end hardware (cores / `deviceMemory`), `prefers-reduced-motion`, or when more than one frame in five takes over 60 ms during 8 s of playback. Track lists are virtualised (`@tanstack/react-virtual` in `TrackList`); card grids, the queue, history and download rows use `content-visibility: auto` (`.cv-card`, `.cv-row`, `.cv-job`).
+
+## App feedback and donations
+
+`support.go`; off until `FEEDBACK_WEBHOOK_URL` / `KOFI_URL` are set. Not to be confused with `/api/feedback`, the "don't like" of songs. `GET /api/support` tells the app what is on and whether to ask now (`due`): the user's `listen_events` add up to `FEEDBACK_AFTER_HOURS` and `users.feedback_next` has passed (0 = never asked, -1 = answered or declined, else Unix ms; "later" is 14 days). `POST /api/support/feedback` posts to the webhook from the server (Discord embed without mentions, Slack text, or plain JSON), so the address never reaches a browser or the log. The user's name and email are not sent, only an optional contact they type. A failed webhook leaves the reminder on.
 
 ## Admin limits
 

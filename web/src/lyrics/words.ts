@@ -7,8 +7,10 @@ import { api, type Lyrics, type LyricFx, type PlayerPrefs, type Settings, type S
 import { queryClient, useSaveSettings, useSettings } from "@/lib/queries";
 import { useLite } from "@/lib/lite";
 import { lang } from "@/i18n";
+import { romajiWords } from "./romaji";
 
-export type Line = { t: number; text: string };
+/** `orig`: the original text, when `text` is its romaji. */
+export type Line = { t: number; text: string; orig?: string };
 
 /** Mirrors parseLRCLines on the server: same lines, same order. */
 export function parseLRC(lrc: string): Line[] {
@@ -51,6 +53,7 @@ export const DEFAULT_PREFS: PlayerPrefs = {
   video: false,
   videoHeight: 720,
   romaji: false,
+  romajiMain: false,
   translate: false,
   translateTo: "",
   translateVia: "mymemory",
@@ -121,10 +124,12 @@ const wordsKey = (trackId: string | undefined, synced: string) => ["words", trac
 function wordsAt(mode: PlayerPrefs["words"], data: WordTiming | undefined, lyrics: Lyrics | undefined, lines: Line[], i: number): SungWord[] {
   if (mode === "line" || !lines[i]?.text) return [];
   const m = mode === "voice" ? data?.lines[i] : undefined;
-  if (m?.words.length && m.text === lines[i].text) {
+  const { text, orig } = lines[i];
+  if (m?.words.length && m.text === (orig ?? text)) {
     // The words belong to the audio: a new offset moves the lyrics' clock under them.
     const d = data!.method === "voice" ? (lyrics?.offsetMs ?? 0) - data!.offsetMs : 0;
-    return d ? m.words.map((w) => ({ w: w.w, s: w.s + d, e: w.e + d })) : m.words;
+    const words = d ? m.words.map((w) => ({ w: w.w, s: w.s + d, e: w.e + d })) : m.words;
+    return orig ? romajiWords(words, text) : words;
   }
   return linearWords(lines[i], lines[i + 1]?.t ?? lines[i].t + 6);
 }
@@ -155,14 +160,32 @@ export function lineWordsNow(trackId: string, lyrics: Lyrics, lines: Line[], i: 
   return wordsAt(mode, queryClient.getQueryData<WordTiming>(key), lyrics, lines, i);
 }
 
-export type SubLines = { romaji?: string[]; translation?: string[]; loading: boolean; error: string; retry: () => void; japanese: boolean };
+/** Romaji in place of the lines that have it, when it is the main line. */
+export function mainLines(lines: Line[], romaji: string[] | undefined): Line[] {
+  return romaji ? lines.map((l, i) => (romaji[i] ? { t: l.t, text: romaji[i], orig: l.text } : l)) : lines;
+}
+
+const textKey = (trackId: string | undefined, text: string) => [trackId, text.length, text.slice(0, 200)];
+
+/** The romaji to put on the main line, outside React. */
+export function mainRomajiNow(trackId: string, lyrics: Lyrics): string[] | undefined {
+  const p = queryClient.getQueryData<Settings>(["settings"])?.player ?? DEFAULT_PREFS;
+  if (!p.romaji || !p.romajiMain || !hasKana(lyrics.synced)) return undefined;
+  const key = ["romaji", ...textKey(trackId, lyrics.synced)];
+  if (!queryClient.getQueryState(key))
+    void queryClient.prefetchQuery({ queryKey: key, queryFn: () => api<{ lines: string[] }>(`/api/tracks/${trackId}/lyrics/romaji`), staleTime: Infinity, retry: 0 });
+  return queryClient.getQueryData<{ lines: string[] }>(key)?.lines;
+}
+
+/** `main`: romaji for the main line; `romaji`: for the line under it. */
+export type SubLines = { main?: string[]; romaji?: string[]; translation?: string[]; loading: boolean; error: string; retry: () => void; japanese: boolean };
 
 /** Romanised and translated lines, when switched on. */
 export function useSubLines(trackId: string | undefined, lyrics: Lyrics | undefined): SubLines {
   const p = usePlayerPrefs();
   const text = lyrics?.synced || lyrics?.plain || "";
   const japanese = hasKana(text);
-  const key = [trackId, text.length, text.slice(0, 200)];
+  const key = textKey(trackId, text);
   const to = p.translateTo || lang;
   const romaji = useQuery({
     queryKey: ["romaji", ...key],
@@ -180,7 +203,8 @@ export function useSubLines(trackId: string | undefined, lyrics: Lyrics | undefi
   });
   return {
     japanese,
-    romaji: p.romaji ? romaji.data?.lines : undefined,
+    main: p.romaji && p.romajiMain ? romaji.data?.lines : undefined,
+    romaji: p.romaji && !p.romajiMain ? romaji.data?.lines : undefined,
     translation: p.translate ? tr.data?.lines : undefined,
     loading: (p.translate && tr.isFetching) || (p.romaji && romaji.isFetching),
     error: p.translate && tr.error && !tr.isFetching ? (tr.error as Error).message : "",

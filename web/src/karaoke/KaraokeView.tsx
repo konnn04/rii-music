@@ -5,7 +5,7 @@ import { Under } from "@/components/layout/LyricsView";
 import type { Lyrics } from "@/lib/api";
 import { clockNow } from "@/lyrics/clock";
 import { SungLine } from "@/lyrics/SungLine";
-import { activeIndex, parseLRC, useFxName, useLineWords, useSubLines, type Line, type SubLines } from "@/lyrics/words";
+import { activeIndex, mainLines, parseLRC, useFxName, useLineWords, useSubLines, type Line, type SubLines } from "@/lyrics/words";
 import { useIdle } from "@/studio/PlayerStudio";
 import { openStudioPanel, useStudio } from "@/studio/state";
 import { NowPlayingSurface } from "@/components/layout/NowPlaying";
@@ -59,7 +59,7 @@ export function KaraokeView() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const lines = useMemo(() => (lyrics?.synced ? parseLRC(lyrics.synced) : []), [lyrics?.synced]);
+  const lines = useMemo(() => (lyrics?.synced ? mainLines(parseLRC(lyrics.synced), sub.main) : []), [lyrics?.synced, sub.main]);
   const offsetSec = (lyrics?.offsetMs ?? 0) / 1000;
 
   if (!open) return null;
@@ -119,7 +119,7 @@ export function KaraokeView() {
           ) : lines.length > 0 ? (
             <SyncedStage lines={lines} offsetSec={offsetSec} trackId={track.id} lyrics={lyrics} sub={sub} />
           ) : lyrics?.plain ? (
-            <PlainStage text={lyrics.plain} />
+            <PlainStage text={sub.main ? mainText(lyrics.plain, sub.main) : lyrics.plain} />
           ) : (
             <EmptyStage icon="lyrics" message={t("karaoke.noSynced")} />
           )}
@@ -230,7 +230,7 @@ function SyncedStage({ lines, offsetSec, trackId, lyrics, sub }: { lines: Line[]
           >
             <SungLine words={words} text={curLine.text} fx={fx} offsetSec={offsetSec} />
             <span className="block text-[0.72em] text-fg/85">
-              <Under sub={sub} i={active} />
+              <Under sub={sub} i={active} orig={curLine.orig} />
             </span>
           </p>
         ) : countdown > 0 ? (
@@ -267,6 +267,8 @@ function SyncedStage({ lines, offsetSec, trackId, lyrics, sub }: { lines: Line[]
     </div>
   );
 }
+
+const mainText = (plain: string, romaji: string[]) => plain.split(/\r?\n/).map((l, i) => romaji[i] || l).join("\n");
 
 /** Unsynced plain lyrics that scroll gently along with song progress. */
 function PlainStage({ text }: { text: string }) {

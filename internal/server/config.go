@@ -39,6 +39,13 @@ type Config struct {
 
 	LastfmKey string // optional; Deezer (no key) is used otherwise
 
+	// Feedback about the app goes to this webhook (Discord, Slack or plain JSON);
+	// empty: feedback is off. Never sent to the browser.
+	FeedbackWebhook string
+	// FeedbackAfterHours: hours of listening before a user is asked once.
+	FeedbackAfterHours int
+	KofiURL            string // donate link; empty: not shown
+
 	// Discord agent builds to offer for download (the Docker image ships them).
 	AgentDir string
 
@@ -81,6 +88,10 @@ func LoadConfig() Config {
 
 		LastfmKey: strings.TrimSpace(os.Getenv("LASTFM_API_KEY")),
 		AgentDir:  strings.TrimSpace(os.Getenv("AGENT_DIR")),
+
+		FeedbackWebhook:    webhookURL(os.Getenv("FEEDBACK_WEBHOOK_URL")),
+		FeedbackAfterHours: envInt("FEEDBACK_AFTER_HOURS", 5),
+		KofiURL:            kofiURL(os.Getenv("KOFI_URL")),
 
 		Mode:       env("RII_MODE", "server"),
 		MusicPath:  strings.TrimSpace(os.Getenv("RII_MUSIC_DIR")),

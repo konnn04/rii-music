@@ -1,0 +1,22 @@
+{
+  "title": "Send feedback",
+  "ask": "How do you like {name}?",
+  "askHint": "Leave a rating and a few words. It helps make the app better.",
+  "later": "Later",
+  "never": "Don't ask again",
+  "rating": "Rating",
+  "stars": "{n} of 5 stars",
+  "kind": "Kind of feedback",
+  "idea": "Idea",
+  "bug": "Bug",
+  "other": "Other",
+  "message": "What do you like, what's missing, what broke?",
+  "contact": "Email or Discord if you want a reply (optional)",
+  "privacy": "The app version, language and device type are included. Your name and email are not.",
+  "send": "Send feedback",
+  "thanks": "Thank you!",
+  "thanksHint": "Your feedback was sent.",
+  "thanksDonate": "Your feedback was sent. If you enjoy the app, you can buy the author a coffee.",
+  "donate": "Support on Ko-fi",
+  "about": "Send feedback or a little support to help the app get better."
+}

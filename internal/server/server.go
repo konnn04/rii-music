@@ -35,6 +35,7 @@ type Server struct {
 	login    *RateLimiter
 	otpRL    *RateLimiter
 	jobRL    *RateLimiter
+	fbRL     *RateLimiter
 
 	ext         *extClient
 	features    *featureIndex
@@ -62,6 +63,7 @@ func New(cfg Config, database *db.DB, yt *ytdlp.Client, web fs.FS, log *slog.Log
 		login: NewRateLimiter(10, time.Minute),
 		otpRL: NewRateLimiter(5, 10*time.Minute),
 		jobRL: NewRateLimiter(30, time.Minute),
+		fbRL:  NewRateLimiter(5, 10*time.Minute),
 	}
 	s.dl = NewDownloader(s)
 	s.ext = newExtClient(s)
@@ -205,6 +207,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/docs/client.ts", s.handleClientLib)
 	mux.HandleFunc("GET /__rii/auto-login", s.handleAutoLogin) // desktop app, local mode
 	mux.HandleFunc("POST /__rii/shutdown", s.handleShutdown)
+
+	// feedback about the app itself, donate link
+	api("GET /api/support", s.handleSupport)
+	api("POST /api/support/feedback", s.handleAppFeedback)
+	api("POST /api/support/snooze", s.handleFeedbackSnooze)
 
 	api("POST /api/reset", s.handleReset)
 	api("GET /api/settings", s.handleGetSettings)

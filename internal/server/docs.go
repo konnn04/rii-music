@@ -35,6 +35,9 @@ var apiDocs = []apiDoc{
 	{"DELETE", "/api/tokens/{id}", "Tài khoản", "Thu hồi token", "", nil, ``, ``},
 	{"GET", "/api/settings", "Tài khoản", "Cài đặt cá nhân", "", nil, ``, `{"crossfadeSec":4,"normalize":true,"autoplayMode":"free","language":"vi"}`},
 	{"PUT", "/api/settings", "Tài khoản", "Lưu cài đặt cá nhân (gửi một phần cũng được)", "", nil, `{"crossfadeSec":6}`, ``},
+	{"GET", "/api/support", "Tài khoản", "Góp ý về ứng dụng có bật không, đã đến lúc hỏi chưa (due), link ủng hộ", "", nil, ``, `{"feedback":true,"due":false,"donateUrl":"https://ko-fi.com/…"}`},
+	{"POST", "/api/support/feedback", "Tài khoản", "Gửi góp ý về ứng dụng tới webhook của máy chủ. Cần rating (1–5) hoặc message; kind: bug | idea | other", "", nil, `{"rating":5,"kind":"idea","message":"…","contact":""}`, `{"ok":true}`},
+	{"POST", "/api/support/snooze", "Tài khoản", "Nhắc góp ý lại sau 14 ngày; forever: không hỏi nữa", "", nil, `{"forever":false}`, `{"ok":true}`},
 	{"PUT", "/api/settings/translate-key", "Tài khoản", "Lưu khoá API của dịch vụ dịch lời (service: ai | libre); key rỗng = xoá. Khoá được mã hoá và không bao giờ trả về", "", nil, `{"service":"ai","key":"sk-…"}`, ``},
 
 	// library

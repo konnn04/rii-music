@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiTokens, DiscordPresence, LanguageSettings } from "./SettingsExtra";
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, useCanGoBack, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { Group, Row, Segmented, Toggle } from "@/components/ui/form";
 import { LyricsSettings } from "@/lyrics/LyricsSettings";
 import { openStudioPanel } from "@/studio/state";
@@ -10,7 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fmtAgo, fmtBytes } from "@/lib/format";
 import { queryClient, useMe, useSaveSettings, useSettings } from "@/lib/queries";
 import { t, tn, tsv } from "@/i18n";
-import { Button } from "@/components/ui/Button";
+import { Button, IconButton } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { notify, toast } from "@/components/ui/Toast";
 import { engine, isIOS } from "@/player/engine";
@@ -54,6 +54,9 @@ export function SettingsPage() {
   const isAdmin = useMe().data?.user.role === "admin";
   const isLocal = useAppMode() === "local";
   const want = useRouterState({ select: (r) => (r.location.search as { tab?: string }).tab });
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
+  const close = () => (canGoBack ? router.history.back() : void router.navigate({ to: "/" }));
   if (!data) return <Spinner />;
   const set = (p: Partial<Settings>) => save.mutate(p);
 
@@ -65,19 +68,25 @@ export function SettingsPage() {
       <PageHeader
         title={t("common.nav.settings")}
         actions={
-          <div className="flex items-center gap-1 lg:hidden">
-            {isAdmin && (
-              <Link to="/admin" className="focus-ring state-layer flex h-10 items-center gap-1.5 rounded-full bg-surface-1 px-3 text-label">
-                <Icon name="shield" size={18} className="text-accent" /> {t("common.nav.admin")}
-              </Link>
-            )}
-            <LogoutButton />
-          </div>
+          <>
+            <div className="flex items-center gap-1 lg:hidden">
+              {isAdmin && (
+                <Link to="/admin" className="focus-ring state-layer flex h-10 items-center gap-1.5 rounded-full bg-surface-1 px-3 text-label">
+                  <Icon name="shield" size={18} className="text-accent" /> {t("common.nav.admin")}
+                </Link>
+              )}
+              <LogoutButton />
+            </div>
+            {/* No sidebar here (AppShell): the way back. Phones keep their tab bar. */}
+            <div className="hidden md:block">
+              <IconButton icon="close" label={t("common.close")} onClick={close} className="bg-surface-1" />
+            </div>
+          </>
         }
       />
       <div className="flex flex-col gap-4 px-4 md:px-6 lg:flex-row lg:gap-8">
         <SettingsNav tabs={tabs} tab={tab} />
-        <div className="flex min-w-0 max-w-2xl flex-1 flex-col gap-6" role="tabpanel" id="settings-panel" aria-labelledby={"settings-tab-" + tab}>
+        <div className="flex min-w-0 flex-1 flex-col gap-6" role="tabpanel" id="settings-panel" aria-labelledby={"settings-tab-" + tab}>
           {tab === "general" && (
             <>
               {!isLocal && <AccountSettings />}

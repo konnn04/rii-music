@@ -100,7 +100,8 @@ export function AppShell() {
         <MobileHeader innerRef={setHeaderEl} />
         <PullToRefresh scrollEl={scrollEl ?? null} headerEl={headerEl} />
         <div className="flex min-h-0 flex-1 gap-2 md:p-2 md:pb-0">
-          <Sidebar />
+          {/* Settings takes the sidebar's room; its own close button leads back. */}
+          {pathname !== "/settings" && <Sidebar />}
           <main ref={setScrollEl} className="relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain md:rounded-card" id="main">
             <div className="min-h-full pb-[calc(var(--spacing-tabbar)+var(--spacing-miniplayer)+24px+env(safe-area-inset-bottom))] md:pb-8">
               <TopBar />

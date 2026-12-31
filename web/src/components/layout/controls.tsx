@@ -32,7 +32,7 @@ export function SeekBar({ np, compact }: { np?: boolean; compact?: boolean }) {
     return (
       <div className="flex flex-col">
         {slider}
-        <div className="flex justify-between">
+        <div className="mt-1 flex justify-between">
           {times("", fmtTime(v))}
           {times("text-right", `-${fmtTime(Math.max(0, duration - v))}`)}
         </div>

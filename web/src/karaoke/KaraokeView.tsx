@@ -126,7 +126,7 @@ export function KaraokeView() {
         </div>
 
         {/* Bottom controls */}
-        <div className={`mx-auto flex w-full max-w-3xl shrink-0 flex-col px-4 pb-4 transition-opacity duration-500 has-[:focus-visible]:opacity-100 md:px-6 md:pb-5 ${hidden ? "opacity-0" : ""}`}>
+        <div className={`mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-4 px-4 pb-4 transition-opacity duration-500 has-[:focus-visible]:opacity-100 md:px-6 md:pb-5 ${hidden ? "opacity-0" : ""}`}>
           <KaraokeControls />
           <div>
             <SeekBar np />

@@ -5,6 +5,8 @@
   "mini": "Mini player",
   "lyricsSide": "Lyrics beside artwork",
   "lyricsFull": "Full-screen lyrics",
+  "lyricsMenu": "Lyrics options",
+  "lyricsTools": "Adjust timing or find other lyrics",
   "translateOn": "Show translation",
   "translateOff": "Hide translation",
   "romajiOn": "Show romaji",
@@ -32,7 +34,13 @@
     "tip": "With the voice: the server listens to the song once to estimate when each word is sung; dense music or backing vocals can throw it off a little. Evenly: words are spread over the line.",
     "voice": "With the voice",
     "linear": "Evenly",
-    "line": "Whole line"
+    "line": "Whole line",
+    "state": {
+      "voice": "This song follows the singer.",
+      "lrc": "These lyrics come with word times.",
+      "failed": "Couldn't hear the voice in this song; words are spread evenly.",
+      "listening": "Listening to this song to time the words…"
+    }
   },
   "romaji": {
     "title": "Romanise Japanese",

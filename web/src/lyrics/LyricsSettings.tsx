@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { api, type LyricFx, type PlayerPrefs, type Settings } from "@/lib/api";
-import { queryClient } from "@/lib/queries";
+import { queryClient, useLyrics } from "@/lib/queries";
+import { useViewTrack } from "@/player/view";
 import { useLite } from "@/lib/lite";
 import { t } from "@/i18n";
 import { Button } from "@/components/ui/Button";
 import { Row, Segmented, Select, Toggle } from "@/components/ui/form";
 import { toast } from "@/components/ui/Toast";
-import { LYRIC_FX, usePlayerPrefs, useSetPrefs } from "./words";
+import { LYRIC_FX, usePlayerPrefs, useSetPrefs, useWordTiming } from "./words";
 import "./fx.css";
 
 /** How lyrics light up, and the extra lines under them. Used in Settings and in the player's drawer. */
@@ -14,6 +15,11 @@ export function LyricsSettings({ compact = false }: { compact?: boolean }) {
   const p = usePlayerPrefs();
   const set = useSetPrefs();
   const lite = useLite((l) => l.active);
+  const track = useViewTrack();
+  const lyrics = useLyrics(track?.id).data;
+  const timing = useWordTiming(track?.id, lyrics);
+  // Whether the song on the bar really follows the singer.
+  const state = p.words !== "voice" || !lyrics?.synced ? "" : timing.data ? timing.data.method : timing.isError ? "failed" : "listening";
   return (
     <>
       <div className="py-4">
@@ -25,7 +31,7 @@ export function LyricsSettings({ compact = false }: { compact?: boolean }) {
           ))}
         </div>
       </div>
-      <Row label={t("studio.words.title")} tip={t("studio.words.tip")}>
+      <Row label={t("studio.words.title")} tip={t("studio.words.tip")} hint={state ? t(`studio.words.state.${state}`) : undefined}>
         <Segmented
           label={t("studio.words.title")}
           value={p.words}

@@ -45,13 +45,27 @@
   margin-block: -0.12em;
 }
 
+/* Following the singer: the word being sung stands out, then settles back. */
+.ll[data-sung]:is([data-fx="sweep"], [data-fx="glow"], [data-fx="sparkle"]) .lw {
+  transform-origin: 50% 80%;
+  transition: transform 420ms ease-out, filter 700ms ease-out;
+}
+.ll[data-sung]:is([data-fx="sweep"], [data-fx="glow"], [data-fx="sparkle"]) .lw[data-s="now"] {
+  transform: translateY(-0.05em) scale(1.07);
+  transition-duration: 110ms, 90ms;
+}
+
 /* Glow around what is being sung, fading out afterwards. */
 .ll[data-fx="glow"] .lw {
   filter: drop-shadow(0 0 0 transparent);
+}
+.ll[data-fx="glow"]:not([data-sung]) .lw {
   transition: filter 700ms ease-out;
 }
 .ll[data-fx="glow"] .lw[data-s="now"] {
   filter: drop-shadow(0 0 0.14em color-mix(in srgb, var(--ly-glow) 90%, white)) drop-shadow(0 0 0.5em var(--ly-glow));
+}
+.ll[data-fx="glow"]:not([data-sung]) .lw[data-s="now"] {
   transition-duration: 90ms;
 }
 .ll[data-fx="glow"] .lw[data-s="past"] {

@@ -18,7 +18,7 @@ The built-in themes in [`web/src/studio/themes`](../web/src/studio/themes) use o
 | `.rp-stage`, `.rp-info`, `.rp-title`, `.rp-artist` | The left column, and the song's name |
 | `.rp-line[data-state="past"]`, `"now"`, `"next"` | A lyric line |
 | `.rp-romaji`, `.rp-translation` | The lines under it |
-| `.rp-top`, `.rp-lyrics-bar`, `.rp-controls` | Buttons at the top, over the lyrics, and at the bottom |
+| `.rp-top`, `.rp-tools`, `.rp-lyrics-bar`, `.rp-controls` | The top row and the group of buttons in it, translation messages over the lyrics, and the controls at the bottom |
 
 | Variable | Value |
 | --- | --- |

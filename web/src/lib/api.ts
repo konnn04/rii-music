@@ -115,7 +115,8 @@ export type PlayerPrefs = {
 };
 export type LyricFx = "none" | "sweep" | "glow" | "sparkle" | "wave" | "bounce" | "3d" | "focus";
 export type PlayerTheme = { id: string; name: string; css: string };
-export type SungWord = { w: string; s: number; e: number };
+/** `even`: spread over the line, not measured. */
+export type SungWord = { w: string; s: number; e: number; even?: boolean };
 export type WordTiming = { method: "voice" | "lrc"; offsetMs: number; lines: { t: number; text: string; words: SungWord[] }[] };
 export type ServerSettings = {
   audioFormat: "m4a" | "opus";

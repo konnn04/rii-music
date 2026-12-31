@@ -17,6 +17,9 @@ const segmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.
 export const SungLine = memo(function SungLine({ words, text, fx, offsetSec }: { words: SungWord[]; text: string; fx: LyricFx; offsetSec: number }) {
   const root = useRef<HTMLSpanElement>(null);
   const letters = LETTER_FX.has(fx) && SAFE.test(text);
+  // Measured words flash on as the voice comes in and settle while it holds the
+  // note. At a constant speed one word runs into the next and the rhythm is lost.
+  const sung = words.length > 0 && !words[0].even;
 
   useLayoutEffect(() => {
     const els = Array.from(root.current?.querySelectorAll<HTMLElement>(":scope > .lw") ?? []);
@@ -28,7 +31,8 @@ export const SungLine = memo(function SungLine({ words, text, fx, offsetSec }: {
       const at = (clockNow() + offsetSec) * 1000;
       for (let i = 0; i < els.length; i++) {
         const w = words[i];
-        const p = at <= w.s ? 0 : at >= w.e ? 1 : Math.round(((at - w.s) / Math.max(1, w.e - w.s)) * 200) / 200;
+        const x = at <= w.s ? 0 : at >= w.e ? 1 : (at - w.s) / Math.max(1, w.e - w.s);
+        const p = x === 0 || x === 1 ? x : Math.min(0.995, Math.max(0.005, Math.round((sung ? 1 - (1 - x) ** 3 : x) * 200) / 200));
         if (p === last[i]) continue;
         last[i] = p;
         els[i].style.setProperty("--p", String(p));
@@ -38,7 +42,7 @@ export const SungLine = memo(function SungLine({ words, text, fx, offsetSec }: {
     };
     frame();
     return () => cancelAnimationFrame(raf);
-  }, [words, offsetSec, letters]);
+  }, [words, offsetSec, letters, sung]);
 
   const body = useMemo(
     () =>
@@ -65,7 +69,7 @@ export const SungLine = memo(function SungLine({ words, text, fx, offsetSec }: {
 
   if (!words.length) return <span className="ll" data-fx={fx} data-whole="">{text || "♪"}</span>;
   return (
-    <span ref={root} className="ll" data-fx={fx} aria-label={text}>
+    <span ref={root} className="ll" data-fx={fx} data-sung={sung ? "" : undefined} aria-label={text}>
       {body}
     </span>
   );

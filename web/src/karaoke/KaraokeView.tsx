@@ -41,7 +41,7 @@ export function KaraokeView() {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (document.querySelector('[role="dialog"]')) return; // the dialog closes first
+        if (e.defaultPrevented) return; // a menu or dialog closes first
         e.preventDefault();
         openKaraoke(false);
         return;
@@ -71,7 +71,7 @@ export function KaraokeView() {
 
       <div role="dialog" aria-modal aria-label={t("karaoke.title")} className="flex min-h-0 flex-1 flex-col">
         {/* Header */}
-        <header className={`flex shrink-0 items-center gap-3 px-4 pt-4 transition-opacity duration-500 has-[:focus-visible]:opacity-100 md:px-6 md:pt-6 ${hidden ? "opacity-0" : ""}`}>
+        <header className={`flex shrink-0 items-center gap-3 px-4 pt-4 transition-opacity duration-500 md:px-6 md:pt-6 ${hidden ? "pointer-events-none opacity-0" : ""}`}>
           {track ? (
             <>
               <Cover trackId={track.id} hasCover={track.hasCover} size={52} rounded="rounded-control" />
@@ -126,7 +126,7 @@ export function KaraokeView() {
         </div>
 
         {/* Bottom controls */}
-        <div className={`mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-4 px-4 pb-4 transition-opacity duration-500 has-[:focus-visible]:opacity-100 md:px-6 md:pb-5 ${hidden ? "opacity-0" : ""}`}>
+        <div className={`mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-4 px-4 pb-4 transition-opacity duration-500 md:px-6 md:pb-5 ${hidden ? "pointer-events-none opacity-0" : ""}`}>
           <KaraokeControls />
           <div>
             <SeekBar np />

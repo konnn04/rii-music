@@ -54,7 +54,9 @@ Shared LRCLIB result per track plus per-user choices; resolution order is mine >
 
 **Translation and romaji** (`lyricsextra.go`, `romaji.go`). Translations are cached by lyrics hash, language and service (per user for AI and LibreTranslate); keys are AES-GCM encrypted in `user_secrets` and never returned. Addresses users enter may not point into the private network unless they are admins or the app runs in local mode. Romaji uses kagome with the IPA dictionary (about +12 MB).
 
-**Drawing.** `SungLine` writes `--p` and `data-s` on each word every frame, outside React; `lyrics/fx.css` turns them into the effect.
+**Double lyrics** (`lyricsdouble.go`). Some LRCLIB files hold a Japanese song twice, as written and in romaji, with the same time stamps. `mergeRomaji` (applied whenever lyrics are read; the stored text is untouched) recognises the romaji lines by comparing them with the reading of the Japanese line at that moment, drops them, and hands them to the romaji endpoint, which prefers them to its own transliteration.
+
+**Drawing.** `SungLine` writes `--p` and `data-s` on each word every frame, outside React. Measured words ease out (they flash on with the voice, then settle; `data-sung`), evenly spread ones move at constant speed; `lyrics/fx.css` turns them into the effect.
 
 ## Player themes
 
@@ -127,7 +129,7 @@ Files: `stream.go`.
 
 Files: `streak.go`, `web/src/components/Mascot.tsx`.
 
-A day counts with at least 10 minutes of listening (`listen_events.played_ms`, days in the client's time zone from `tz`). `current` includes today once done and stays alive through yesterday while today is open (`atRisk`). Vani's stage comes from the best streak (thresholds 0, 3, 7, 14, 30, 60, 100 days) so it never goes down.
+A day counts with at least 10 minutes of listening (`listen_events.played_ms`, days in the client's time zone from `tz`). The song still playing counts too: the player sends its time every 15 seconds of music, on pause and when the page closes (`POST /api/events/progress` → `listen_progress`), and the row goes when the listen is recorded. `current` includes today once done and stays alive through yesterday while today is open (`atRisk`). Vani's stage comes from the best streak (thresholds 0, 3, 7, 14, 30, 60, 100 days) so it never goes down.
 
 ## Lite mode and long lists
 

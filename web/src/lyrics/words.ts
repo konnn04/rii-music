@@ -93,21 +93,27 @@ export function linearWords(line: Line, end: number): SungWord[] {
   return parts.map((w) => {
     const s = at;
     at += (size(w) / total) * span;
-    return { w, s, e: at };
+    return { w, s, e: at, even: true };
   });
 }
 
-/** Words of every line on the lyrics' clock, following the user's setting. Empty lists in "line" mode. */
-export function useLineWords(trackId: string | undefined, lyrics: Lyrics | undefined, lines: Line[]): (i: number) => SungWord[] {
+/** The measured times of a song, while "follow the singer" is chosen. */
+export function useWordTiming(trackId: string | undefined, lyrics: Lyrics | undefined) {
   const mode = usePlayerPrefs().words;
   const synced = lyrics?.synced ?? "";
-  const { data } = useQuery({
+  return useQuery({
     queryKey: ["words", trackId, synced.length, synced.slice(0, 200)],
     queryFn: () => api<WordTiming>(`/api/tracks/${trackId}/lyrics/words`),
     enabled: mode === "voice" && !!trackId && !!synced,
     staleTime: Infinity,
     retry: 0,
   });
+}
+
+/** Words of every line on the lyrics' clock, following the user's setting. Empty lists in "line" mode. */
+export function useLineWords(trackId: string | undefined, lyrics: Lyrics | undefined, lines: Line[]): (i: number) => SungWord[] {
+  const mode = usePlayerPrefs().words;
+  const { data } = useWordTiming(trackId, lyrics);
   return (i) => {
     if (mode === "line" || !lines[i]?.text) return [];
     const m = mode === "voice" ? data?.lines[i] : undefined;

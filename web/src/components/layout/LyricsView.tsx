@@ -5,7 +5,7 @@ import { queryClient, useLyrics } from "@/lib/queries";
 import { useViewTime, useViewTrack, ctl } from "@/player/view";
 import { activeIndex, parseLRC, useFxName, useLineWords, usePlayerPrefs, useSetPrefs, useSubLines, type SubLines } from "@/lyrics/words";
 import { SungLine } from "@/lyrics/SungLine";
-import { openStudioPanel } from "@/studio/state";
+import { openStudioPanel, useStudio } from "@/studio/state";
 import { fmtTime } from "@/lib/format";
 import { t } from "@/i18n";
 import { Button } from "../ui/Button";
@@ -35,7 +35,8 @@ export function LyricsView({ size = "md", className = "" }: { size?: "md" | "lg"
   const sub = useSubLines(track?.id, data);
   const serverDown = useNet((n) => n.serverDown);
   const offline = serverDown || !navigator.onLine;
-  const [tools, setTools] = useState<Tab | null>(null);
+  const [picked, setTools] = useState<Tab | null>(null);
+  const asked = useStudio((s) => s.lyricsTools) && size === "lg";
 
   if (!track) return <Center>{t("player.lyrics.nothingPlaying")}</Center>;
   if (isLoading)
@@ -63,6 +64,11 @@ export function LyricsView({ size = "md", className = "" }: { size?: "md" | "lg"
     );
 
   const empty = !data || data.source === "none" || (!data.synced && !data.plain);
+  const tools = picked ?? (asked ? (empty ? "search" : "offset") : null);
+  const closeTools = () => {
+    setTools(null);
+    useStudio.setState({ lyricsTools: false });
+  };
   let body;
   if (empty) {
     body = (
@@ -97,17 +103,21 @@ export function LyricsView({ size = "md", className = "" }: { size?: "md" | "lg"
   }
   return (
     <div className={`relative flex h-full min-h-0 flex-col ${className}`}>
-      {!empty && <LyricsBar sub={sub} onTools={() => setTools("offset")} />}
+      {!empty && <LyricsBar sub={sub} onTools={size === "lg" ? undefined : () => setTools("offset")} />}
       <div className="min-h-0 flex-1">{body}</div>
-      {tools && <LyricsTools tab={tools} setTab={setTools} lyrics={data} onClose={() => setTools(null)} />}
+      {tools && <LyricsTools tab={tools} setTab={setTools} lyrics={data} onClose={closeTools} />}
     </div>
   );
 }
 
-/** Always-visible lyric buttons: translation, romaji, look, timing / other lyrics. */
-function LyricsBar({ sub, onTools }: { sub: SubLines; onTools: () => void }) {
+/**
+ * Lyric buttons: translation, romaji, look, timing / other lyrics. The full
+ * player has them in its own menu (no `onTools`): only the translation's state shows.
+ */
+function LyricsBar({ sub, onTools }: { sub: SubLines; onTools?: () => void }) {
   const p = usePlayerPrefs();
   const set = useSetPrefs();
+  if (!onTools && !sub.error && !sub.loading) return null;
   return (
     <div className="rp-lyrics-bar flex shrink-0 items-center justify-end gap-1 px-3 pt-2">
       {sub.error && (
@@ -118,14 +128,18 @@ function LyricsBar({ sub, onTools }: { sub: SubLines; onTools: () => void }) {
         </button>
       )}
       {sub.loading && !sub.error && <Icon name="loader" size={16} className="mr-1 text-np-fg-muted" />}
-      <Pill icon="translate" label={t(p.translate ? "studio.translateOff" : "studio.translateOn")} on={p.translate} onClick={() => set({ translate: !p.translate })} />
-      {sub.japanese && (
-        <Pill label={t(p.romaji ? "studio.romajiOff" : "studio.romajiOn")} on={p.romaji} onClick={() => set({ romaji: !p.romaji })}>
-          あA
-        </Pill>
+      {onTools && (
+        <>
+          <Pill icon="translate" label={t(p.translate ? "studio.translateOff" : "studio.translateOn")} on={p.translate} onClick={() => set({ translate: !p.translate })} />
+          {sub.japanese && (
+            <Pill label={t(p.romaji ? "studio.romajiOff" : "studio.romajiOn")} on={p.romaji} onClick={() => set({ romaji: !p.romaji })}>
+              あA
+            </Pill>
+          )}
+          <Pill icon="sparkles" label={t("studio.open")} onClick={() => openStudioPanel()} />
+          <Pill icon="sliders" label={t("player.lyrics.tools")} onClick={onTools} />
+        </>
       )}
-      <Pill icon="sparkles" label={t("studio.open")} onClick={() => openStudioPanel()} />
-      <Pill icon="sliders" label={t("player.lyrics.tools")} onClick={onTools} />
     </div>
   );
 }

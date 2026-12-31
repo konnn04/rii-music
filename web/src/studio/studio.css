@@ -75,6 +75,9 @@
     line-height: 1.2;
     font-weight: 700;
     letter-spacing: -0.02em;
+    /* Room for stacked Vietnamese marks (Ồ, Ể), which the clamp would cut. */
+    padding-block: 0.2em 0.08em;
+    margin-block: -0.2em -0.08em;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;

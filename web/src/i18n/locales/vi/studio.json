@@ -5,6 +5,8 @@
   "mini": "Trình phát mini",
   "lyricsSide": "Thu gọn lời",
   "lyricsFull": "Mở rộng lời",
+  "lyricsMenu": "Tuỳ chọn lời",
+  "lyricsTools": "Chỉnh giờ hoặc tìm lời khác",
   "translateOn": "Hiện bản dịch",
   "translateOff": "Ẩn bản dịch",
   "romajiOn": "Hiện phiên âm La-tinh",
@@ -32,7 +34,13 @@
     "tip": "Giọng hát: máy chủ nghe bài hát một lần để ước lượng lúc từng chữ được hát, có thể lệch chút ở đoạn nhạc dày hoặc nhiều bè. Đều: chia đều chữ theo độ dài câu.",
     "voice": "Giọng hát",
     "linear": "Đều",
-    "line": "Cả câu"
+    "line": "Cả câu",
+    "state": {
+      "voice": "Bài này đang theo giọng hát.",
+      "lrc": "Lời bài này có sẵn mốc từng chữ.",
+      "failed": "Chưa nghe được giọng ở bài này, đang chia đều.",
+      "listening": "Đang nghe bài này để tìm mốc từng chữ…"
+    }
   },
   "romaji": {
     "title": "Phiên âm tiếng Nhật",

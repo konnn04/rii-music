@@ -232,7 +232,8 @@ async fn check_server(url: String) -> Result<String, String> {
             return Ok(ver.to_string());
         }
     }
-    Ok("OK".to_string())
+    // Any other site can answer 200 here.
+    Err("Địa chỉ này không phải máy chủ RiiMusic.".to_string())
 }
 
 #[tauri::command]

@@ -391,6 +391,12 @@ async fn start_internal_impl(app: AppHandle, cfg: DesktopConfig, is_restart: boo
 /// The bundled setup page (ui/index.html): the URL captured at start when it
 /// is the app's own origin, else the platform's fixed app URL.
 fn setup_page(app: &AppHandle) -> Option<Url> {
+    // `tauri dev` serves the page itself; the packaged address is dead there.
+    if tauri::is_dev() {
+        if let Some(u) = app.config().build.dev_url.clone() {
+            return Some(u);
+        }
+    }
     let state = app.state::<AppState>();
     let captured = state.setup_url.lock().ok().and_then(|g| g.clone());
     if let Some(u) = captured {

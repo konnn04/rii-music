@@ -212,8 +212,13 @@
     if (!invoke) return;
 
     btnStart.disabled = true;
-    btnStart.textContent = dict.startingBtn;
+    btnStart.textContent = selectedMode === "client" ? dict.checking : dict.startingBtn;
     try {
+      // A wrong address is refused here, before it is saved.
+      if (selectedMode === "client") {
+        await invoke("check_server", { url: serverUrl });
+        btnStart.textContent = dict.startingBtn;
+      }
       await invoke("save_setup", {
         config: {
           mode: selectedMode,

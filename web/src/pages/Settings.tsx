@@ -23,6 +23,8 @@ import { Avatar, PageHeader, LogoutButton } from "@/components/layout/AppShell";
 import { ACCENTS, swatch } from "@/lib/theme";
 import { AboutCard } from "@/components/AboutCard";
 import { SoundButton } from "@/components/SoundButton";
+import { SpeakerPicker } from "@/components/SpeakerPicker";
+import { speakersSupported } from "@/player/speaker";
 import { clearStored, setOffline, useOffline } from "@/lib/offline";
 import { useIsMobile } from "@/lib/useMedia";
 import { UI_SCALES, getUiScale, setUiScale } from "@/lib/uiScale";
@@ -134,6 +136,11 @@ export function SettingsPage() {
               <Row label={t("sound.title")} hint={t("sound.settingsHint")}>
                 <SoundButton variant="button" />
               </Row>
+              {speakersSupported && (
+                <Row label={t("sound.speaker.title")} hint={t("sound.speaker.hint")}>
+                  <SpeakerPicker variant="button" />
+                </Row>
+              )}
             </Group>
           )}
           {tab === "look" && (

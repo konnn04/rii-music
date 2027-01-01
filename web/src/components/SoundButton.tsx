@@ -7,7 +7,7 @@ import { SoundDialog } from "./SoundDialog";
 /** Opens the sound settings (EQ, exciter, crossfeed…); lit while effects are on. */
 export function SoundButton({ size = 20, className = "", variant = "icon" }: { size?: number; className?: string; variant?: "icon" | "button" }) {
   const [open, setOpen] = useState(false);
-  const on = useFx((s) => s.enabled);
+  const on = useFx((s) => s.enabled || s.enhance);
   return (
     <>
       {variant === "icon" ? (

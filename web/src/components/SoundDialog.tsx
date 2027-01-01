@@ -3,6 +3,9 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Slider } from "@/components/ui/Slider";
 import { Button } from "@/components/ui/Button";
 import { EQ_BANDS, EQ_PRESETS, useFx } from "@/player/fx";
+import { useEnhanceInfo } from "@/player/enhance";
+import { engine } from "@/player/engine";
+import { usePlayback } from "@/player/store";
 import { t } from "@/i18n";
 
 const PRESET_KEYS = ["flat", "bass", "treble", "vocal", "pop", "rock", "acoustic", "electronic", "night"] as const;
@@ -60,6 +63,8 @@ export function SoundDialog({ open, onClose }: { open: boolean; onClose: () => v
       }
     >
       <div className="flex flex-col gap-5">
+        <Enhance />
+
         <SwitchRow label={t("sound.enable")} on={enabled} onChange={(v) => set({ enabled: v })} />
 
         <div className={`flex flex-col gap-5 transition-opacity duration-fast ${enabled ? "" : "opacity-50"}`}>
@@ -164,6 +169,31 @@ export function SoundDialog({ open, onClose }: { open: boolean; onClose: () => v
         </div>
       </div>
     </Dialog>
+  );
+}
+
+/** Cường hoá âm thanh: one switch, its strength, and what it found in this song. */
+function Enhance() {
+  const on = useFx((s) => s.enhance);
+  const amount = Math.round(useFx((s) => s.enhanceAmount) * 100);
+  const set = useFx((s) => s.set);
+  const { cutoff, ready } = useEnhanceInfo();
+  const playing = usePlayback((s) => s.isPlaying);
+  const status = !playing ? "idle" : cutoff ? "restoring" : ready ? "full" : "listening";
+  return (
+    <div className="flex flex-col gap-4 rounded-card bg-surface-2 p-4">
+      <SwitchRow label={t("sound.enhance.title")} hint={t("sound.enhance.hint")} on={on} onChange={(v) => set({ enhance: v })} />
+      {on && (
+        <EffectSlider
+          label={t("sound.enhance.amount")}
+          hint={engine.simpleMode ? t("sound.enhance.simple") : t(`sound.enhance.${status}`, { khz: (cutoff / 1000).toFixed(1) })}
+          value={amount}
+          max={100}
+          valueText={`${amount}%`}
+          onChange={(v) => set({ enhanceAmount: v / 100 })}
+        />
+      )}
+    </div>
   );
 }
 

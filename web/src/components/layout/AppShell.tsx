@@ -4,6 +4,7 @@ import { useIsDesktop } from "@/lib/useMedia";
 import { queryClient, useJobs, useMe, usePlaylists, useSettings, useToggleLike } from "@/lib/queries";
 import { api, type Playlist } from "@/lib/api";
 import { engine } from "@/player/engine";
+import { initSpeaker } from "@/player/speaker";
 import { usePlayer } from "@/player/store";
 import { useShortcuts } from "@/player/shortcuts";
 import { startSync } from "@/player/sync";
@@ -72,6 +73,7 @@ export function AppShell() {
 
   useEffect(() => {
     engine.init();
+    initSpeaker();
     startSync(); // one player at a time across tabs and devices
     void initOffline();
     // Back into a Nghe chung room after a reload, then riimusic:// links (?room= / ?track=).

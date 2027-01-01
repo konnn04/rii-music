@@ -1,8 +1,10 @@
 // Sound settings, processed in the listener's browser (Web Audio): nothing runs
 // on the server.
 //
-//   master → 10-band EQ → (+ exciter) → bass → crossfeed → width → limiter → out
+//   master → (enhancer) → 10-band EQ → (+ exciter) → bass → crossfeed → width → limiter → out
 //
+// - Enhancer (Cường hoá): its own switch, works with the rest off. Live restoration
+//   of highs cut by lossy encoding, and punch; see public/sound-enhance.js.
 // - EQ: peaking filters at ISO octave centres, with a pre-gain so boosts don't clip.
 // - Exciter: regenerates upper harmonics of the 3.5 kHz+ band (the idea behind
 //   "high-frequency restoration" on music players, e.g. Sony DSEE, which is
@@ -16,6 +18,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { createEnhancer, useEnhanceInfo, type Enhancer } from "./enhance";
 
 export const EQ_BANDS = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000] as const;
 
@@ -40,9 +43,11 @@ export type FxState = {
   crossfeed: number; // 0 (off)…1
   width: number; // 0.5…1.6, 1 = unchanged
   limiter: boolean;
+  enhance: boolean; // live enhancer, independent of `enabled`
+  enhanceAmount: number; // 0…1
 };
 
-export const FX_DEFAULT: FxState = { enabled: false, preset: "flat", eq: EQ_PRESETS.flat, bass: 0, exciter: 0, crossfeed: 0, width: 1, limiter: true };
+export const FX_DEFAULT: FxState = { enabled: false, preset: "flat", eq: EQ_PRESETS.flat, bass: 0, exciter: 0, crossfeed: 0, width: 1, limiter: true, enhance: false, enhanceAmount: 0.6 };
 
 export const useFx = create<FxState & { set: (p: Partial<FxState>) => void; reset: () => void }>()(
   persist(
@@ -70,8 +75,9 @@ export class FxChain {
   private cf: { split: ChannelSplitterNode; merge: ChannelMergerNode; direct: GainNode[]; cross: GainNode[]; lp: BiquadFilterNode[]; delay: DelayNode[] };
   private wd: { split: ChannelSplitterNode; merge: ChannelMergerNode; g: GainNode[] };
   private limiter: DynamicsCompressorNode;
-  private wired = false;
-  private init = false;
+  private enh: Enhancer | null = null;
+  private enhLoading = false;
+  private wired = ""; // what is connected now: "" before the first time
 
   constructor(private ctx: AudioContext) {
     this.input = ctx.createGain();
@@ -141,16 +147,20 @@ export class FxChain {
     useFx.subscribe((s) => this.apply(s));
   }
 
-  /** Route through the effects, or straight through when they are off (no CPU cost). */
-  private wire(on: boolean) {
+  /** Route through what is on, or straight through when all is off (no CPU cost). */
+  private wire(on: boolean, enhance: boolean) {
     // Only the links between stages change; each stage keeps its inner wiring.
     for (const n of [this.input, this.pre, this.eq[this.eq.length - 1], this.sum, this.bass, this.cf.merge, this.wd.merge, this.limiter]) n.disconnect();
-    this.wired = on;
+    this.enh?.node.disconnect();
+    let from: AudioNode = this.input;
+    if (enhance && this.enh) from = from.connect(this.enh.node);
     if (!on) {
-      this.input.connect(this.output);
+      // Punch can go over full scale, so the limiter stays in.
+      if (enhance) from.connect(this.limiter).connect(this.output);
+      else from.connect(this.output);
       return;
     }
-    this.input.connect(this.pre).connect(this.eq[0]);
+    from.connect(this.pre).connect(this.eq[0]);
     const eqOut = this.eq[this.eq.length - 1];
     eqOut.connect(this.sum);
     eqOut.connect(this.exHP);
@@ -161,13 +171,28 @@ export class FxChain {
 
   apply(s: FxState) {
     const on = s.enabled;
-    if (!this.init || on !== this.wired) {
-      this.init = true;
-      this.wire(on);
+    if (s.enhance && !this.enh && !this.enhLoading) {
+      this.enhLoading = true; // stays set if it fails: no second try until the page reloads
+      void createEnhancer(this.ctx).then((e) => {
+        this.enh = e;
+        if (e) this.apply(useFx.getState());
+      });
     }
-    if (!on) return;
+    const enhance = s.enhance && !!this.enh;
+    const want = `${on ? "fx" : "-"}${enhance ? "+enhance" : ""}`;
+    if (want !== this.wired) {
+      this.wired = want;
+      this.wire(on, enhance);
+      if (!enhance) useEnhanceInfo.setState({ cutoff: 0, ready: false });
+    }
+    if (enhance) this.enh!.set(clamp(s.enhanceAmount, 0, 1));
     const t = this.ctx.currentTime;
     const set = (p: AudioParam, v: number) => p.setTargetAtTime(v, t, 0.03);
+    // Limiter "off" = a transparent compressor setting.
+    const limit = s.limiter || !on;
+    set(this.limiter.threshold, limit ? -1 : 0);
+    set(this.limiter.ratio, limit ? 20 : 1);
+    if (!on) return;
     const maxBoost = Math.max(0, ...s.eq, s.bass * 9);
     set(this.pre.gain, Math.pow(10, -(maxBoost * 0.5) / 20));
     this.eq.forEach((b, i) => set(b.gain, clamp(s.eq[i] ?? 0, -12, 12)));
@@ -182,9 +207,6 @@ export class FxChain {
     set(this.wd.g[2].gain, a);
     set(this.wd.g[1].gain, b);
     set(this.wd.g[3].gain, b);
-    // Limiter "off" = a transparent compressor setting.
-    set(this.limiter.threshold, s.limiter ? -1 : 0);
-    set(this.limiter.ratio, s.limiter ? 20 : 1);
   }
 }
 

@@ -153,7 +153,7 @@ Files: `web/src/lib/lite.ts`, `styles/app.css`.
 
 ## Offering the desktop app
 
-`appdownload.go`: `GET /api/app/downloads` reads the version from the `desktop-latest` manifest, checks which installers that release really has (HEAD requests, since a platform's build can fail) and returns direct links. Kept in memory for an hour; when GitHub can't be reached the last answer stays and it asks again after 5 minutes. The file names must match what `.github/workflows/desktop.yml` publishes. In the web app `lib/appDownload.ts` picks the file from the user agent (Mac chip from `userAgentData`; Safari and Firefox hide it, so both files are offered). The card (`AppDownloadPrompt`) is never shown in the desktop app, in an installed PWA, on phones and tablets, or while the feedback card is due; the answer is in `rii-app-prompt` (a time 14 days ahead, or `never`).
+`appdownload.go`: `GET /api/app/downloads` reads the version from the `desktop-latest` manifest, checks which installers that release really has (HEAD requests, since a platform's build can fail) and returns direct links. Kept in memory for an hour; when GitHub can't be reached the last answer stays and it asks again after 5 minutes. The file names must match what `.github/workflows/desktop.yml` publishes. In the web app `lib/appDownload.ts` picks the file from the user agent (Mac chip from `userAgentData`; Safari and Firefox hide it, so both files are offered). The card (`AppDownloadPrompt`) is never shown in the desktop app, in an installed PWA, on phones and tablets, or while the feedback card is due; closing it or downloading hides it for 30 minutes (`rii-app-prompt`: when to show it again), then it comes back, also in a page left open.
 
 ## Admin limits
 

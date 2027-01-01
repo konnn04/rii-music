@@ -9,20 +9,25 @@ import { t } from "@/i18n";
 
 // Offers the desktop app to people using the web app on a computer.
 
-const KEY = "rii-app-prompt"; // when to ask again (Unix ms), or "never"; per browser, like the app itself
-const LATER = 14 * 24 * 60 * 60_000;
+const KEY = "rii-app-prompt"; // when to show the card again (Unix ms); per browser, like the app itself
+const AGAIN = 30 * 60_000;
+let next = 0; // used when storage is blocked
 
-const mayAsk = () => {
+/** ms until the card may show again. Anything else stored ("never", further ahead) is from an older version. */
+const wait = () => {
+  let at = next;
   try {
-    const v = localStorage.getItem(KEY);
-    return v !== "never" && Date.now() >= Number(v ?? 0);
+    at = Number(localStorage.getItem(KEY) ?? next);
   } catch {
-    return false; // could not remember a "no"
+    /* blocked */
   }
+  const ms = at - Date.now();
+  return ms > 0 && ms <= AGAIN ? ms : 0;
 };
-const remember = (v: string) => {
+const snooze = () => {
+  next = Date.now() + AGAIN;
   try {
-    localStorage.setItem(KEY, v);
+    localStorage.setItem(KEY, String(next));
   } catch {
     /* storage is full or blocked */
   }
@@ -41,7 +46,7 @@ export function AppDownloadLinks({ app, primary, onPick }: { app: AppDownload; p
           rel="noreferrer"
           className={`focus-ring inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-control px-3 text-label ${look}`}
           onClick={() => {
-            remember("never");
+            snooze();
             notify({ title: t("appDownload.started"), text: `${t("appDownload.connect", { url: location.origin })} ${t(`appDownload.first.${app.os}`)}`, icon: "download", duration: 20_000 });
             onPick?.();
           }}
@@ -54,7 +59,7 @@ export function AppDownloadLinks({ app, primary, onPick }: { app: AppDownload; p
   );
 }
 
-/** A small card, a little after opening. Waits for its turn when the feedback card is due. */
+/** A small card, a little after opening and every half hour while the web app is used. Waits for its turn when the feedback card is due. */
 export function AppDownloadPrompt() {
   const app = useAppDownload();
   const support = useSupport();
@@ -62,16 +67,23 @@ export function AppDownloadPrompt() {
   const [show, setShow] = useState(false);
   const clear = !!app && !!support && !support.due;
   useEffect(() => {
-    if (!clear || !mayAsk() || installed()) return;
-    const id = window.setTimeout(() => mayAsk() && setShow(true), 10_000);
+    if (!clear || show || installed()) return;
+    let id = 0;
+    const plan = (ms: number) => {
+      id = window.setTimeout(() => {
+        const left = wait(); // another tab may have closed it meanwhile
+        if (left) plan(left);
+        else setShow(true);
+      }, ms);
+    };
+    plan(Math.max(10_000, wait()));
     return () => clearTimeout(id);
-  }, [clear]);
+  }, [clear, show]);
   if (!show || !clear) return null;
-  const close = (v: string) => {
-    remember(v);
+  const later = () => {
+    snooze();
     setShow(false);
   };
-  const later = () => close(String(Date.now() + LATER));
   return (
     <section
       aria-label={t("appDownload.ask", { name: brand.name })}
@@ -87,8 +99,8 @@ export function AppDownloadPrompt() {
       </div>
       {app.files.length > 1 && <p className="mt-2 text-caption text-fg-muted">{t("appDownload.whichMac")}</p>}
       <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-        <Button size="sm" variant="ghost" className="-ml-3 mr-auto !text-fg-muted" onClick={() => close("never")}>
-          {t("appDownload.never")}
+        <Button size="sm" variant="ghost" className="-ml-3 mr-auto !text-fg-muted" onClick={later}>
+          {t("appDownload.later")}
         </Button>
         <AppDownloadLinks app={app} primary onPick={() => setShow(false)} />
       </div>

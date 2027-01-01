@@ -38,6 +38,7 @@ import { useNet } from "@/player/net";
 import { initRoom } from "@/player/room";
 import { handleDeepLink } from "@/lib/deeplink";
 import { FeedbackPrompt } from "@/components/Feedback";
+import { AppDownloadPrompt } from "@/components/AppDownload";
 import { RoomButton, RoomStrip } from "@/components/RoomDialog";
 import { FollowedRow } from "@/components/Follow";
 import { useAppMode } from "@/lib/desktop";
@@ -141,6 +142,7 @@ export function AppShell() {
       <OfflineBanner />
       <GlobalDialogs />
       <FeedbackPrompt />
+      {settings.data?.onboarded && <AppDownloadPrompt />}
       {settings.data && !settings.data.onboarded && <Onboarding />}
     </>
   );

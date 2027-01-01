@@ -4,6 +4,8 @@ import { useBranding } from "@/lib/branding";
 import { Icon } from "@/components/ui/Icon";
 import { Button } from "@/components/ui/Button";
 import { DonateLink, openFeedback, useSupport } from "@/components/Feedback";
+import { AppDownloadLinks } from "@/components/AppDownload";
+import { useAppDownload } from "@/lib/appDownload";
 import { t } from "@/i18n";
 
 type Credit = {
@@ -36,6 +38,7 @@ const CREDITS: readonly Credit[] = [
 export function AboutCard() {
   const brand = useBranding();
   const support = useSupport();
+  const app = useAppDownload();
   const health = useQuery({
     queryKey: ["health"],
     queryFn: () => api<{ version: string }>("/api/health"),
@@ -56,6 +59,16 @@ export function AboutCard() {
           <div className="text-body font-medium">{brand.name}</div>
           {versionLabel && <span className="font-mono text-caption text-fg-muted">{versionLabel}</span>}
         </div>
+
+        {app && (
+          <div className="flex flex-wrap items-center gap-2 py-4">
+            <div className="min-w-48 flex-1">
+              <div className="text-body-sm font-medium">{t("appDownload.title")}</div>
+              <p className="text-caption text-fg-muted">{t("appDownload.version", { version: app.version })}</p>
+            </div>
+            <AppDownloadLinks app={app} />
+          </div>
+        )}
 
         {support && (support.feedback || support.donateUrl) && (
           <div className="flex flex-wrap items-center gap-2 py-4">

@@ -35,6 +35,7 @@ var apiDocs = []apiDoc{
 	{"DELETE", "/api/tokens/{id}", "Tài khoản", "Thu hồi token", "", nil, ``, ``},
 	{"GET", "/api/settings", "Tài khoản", "Cài đặt cá nhân", "", nil, ``, `{"crossfadeSec":4,"normalize":true,"autoplayMode":"free","language":"vi"}`},
 	{"PUT", "/api/settings", "Tài khoản", "Lưu cài đặt cá nhân (gửi một phần cũng được)", "", nil, `{"crossfadeSec":6}`, ``},
+	{"GET", "/api/app/downloads", "Tài khoản", "Link tải ứng dụng máy tính mới nhất theo hệ máy (windows | macArm | macIntel | linux). Chỉ có những file bản đó có; files rỗng khi chưa lấy được", "", nil, ``, `{"version":"1.0.42","files":{"windows":"https://github.com/…/RiiMusic_1.0.42_x64-setup.exe"}}`},
 	{"GET", "/api/support", "Tài khoản", "Góp ý về ứng dụng có bật không, đã đến lúc hỏi chưa (due), link ủng hộ", "", nil, ``, `{"feedback":true,"due":false,"donateUrl":"https://ko-fi.com/…"}`},
 	{"POST", "/api/support/feedback", "Tài khoản", "Gửi góp ý về ứng dụng tới webhook của máy chủ. Cần rating (1–5) hoặc message; kind: bug | idea | other", "", nil, `{"rating":5,"kind":"idea","message":"…","contact":""}`, `{"ok":true}`},
 	{"POST", "/api/support/snooze", "Tài khoản", "Nhắc góp ý lại sau 14 ngày; forever: không hỏi nữa", "", nil, `{"forever":false}`, `{"ok":true}`},

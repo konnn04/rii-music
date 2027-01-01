@@ -6,11 +6,18 @@ import (
 )
 
 func TestStreak(t *testing.T) {
+	t.Run("now", func(t *testing.T) { testStreak(t, 0) })
+	// Somewhere it has just turned midnight: today is only seconds old.
+	now := time.Now().UTC()
+	t.Run("after midnight", func(t *testing.T) { testStreak(t, now.Hour()*60+now.Minute()) })
+}
+
+func testStreak(t *testing.T, tzMin int) {
 	s, ts := newTestServer(t)
 	_, uid := loginAdmin(t, ts.URL)
 	seedTrack(t, s, uid, hexID(1), "Bài", "Ca Sĩ", "vi")
 	listen := func(daysAgo int, minutes int) {
-		at := time.Now().AddDate(0, 0, -daysAgo).Add(-time.Minute)
+		at := time.Now().UTC().AddDate(0, 0, -daysAgo)
 		s.db.Exec(`INSERT INTO listen_events(user_id, track_id, started_at, played_ms, action, hour, source) VALUES (?,?,?,?,?,?,?)`,
 			uid, hexID(1), at.UnixMilli(), int64(minutes)*60_000, "finish", at.Hour(), "")
 	}
@@ -24,7 +31,7 @@ func TestStreak(t *testing.T) {
 	}
 	listen(6, 5) // too short to count
 
-	st, err := s.streakFor(uid, 0)
+	st, err := s.streakFor(uid, tzMin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +45,7 @@ func TestStreak(t *testing.T) {
 		t.Errorf("today = %d, week = %v", st.TodayMinutes, st.Week)
 	}
 	listen(0, 10) // today done now
-	st, _ = s.streakFor(uid, 0)
+	st, _ = s.streakFor(uid, tzMin)
 	if st.Current != 5 || !st.TodayDone || st.AtRisk {
 		t.Errorf("after today: current = %d, todayDone = %v", st.Current, st.TodayDone)
 	}

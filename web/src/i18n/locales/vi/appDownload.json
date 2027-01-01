@@ -1,0 +1,27 @@
+{
+  "ask": "Dùng {name} bằng app máy tính",
+  "why": {
+    "windows": "Chạy nền dưới khay, có phím media và bài hát ngay trên taskbar.",
+    "mac": "Chạy nền khi đóng cửa sổ, có phím media và trình phát mini.",
+    "linux": "Chạy nền khi đóng cửa sổ, có phím media và trình phát mini."
+  },
+  "get": {
+    "windows": "Tải cho Windows",
+    "mac": "Tải cho Mac",
+    "linux": "Tải cho Linux",
+    "macArm": "Chip Apple",
+    "macIntel": "Chip Intel"
+  },
+  "whichMac": "Xem chip của máy ở menu Apple → Giới thiệu về máy Mac này.",
+  "later": "Để sau",
+  "never": "Không hỏi nữa",
+  "started": "Đang tải app",
+  "connect": "Lần đầu mở, chọn “Kết nối máy chủ” và nhập {url}.",
+  "first": {
+    "windows": "Nếu Windows cảnh báo, bấm More info → Run anyway (app chưa ký số).",
+    "mac": "Nếu Mac chặn, vào Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Vẫn mở (app chưa ký số).",
+    "linux": "Trước khi mở, cho phép tệp AppImage chạy như chương trình trong phần Thuộc tính."
+  },
+  "title": "App máy tính",
+  "version": "Bản {version}, tự cập nhật."
+}

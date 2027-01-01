@@ -49,6 +49,7 @@ type Server struct {
 	words       wordJobs
 	autodl      *autoDL
 	logs        *LogBuffer
+	appLinks    *appLinks
 }
 
 func New(cfg Config, database *db.DB, yt *ytdlp.Client, web fs.FS, log *slog.Logger) (*Server, error) {
@@ -69,6 +70,7 @@ func New(cfg Config, database *db.DB, yt *ytdlp.Client, web fs.FS, log *slog.Log
 	s.ext = newExtClient(s)
 	s.features = newFeatureIndex()
 	s.autodl = newAutoDL()
+	s.appLinks = newAppLinks()
 	return s, nil
 }
 
@@ -209,6 +211,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /__rii/shutdown", s.handleShutdown)
 
 	// feedback about the app itself, donate link
+	api("GET /api/app/downloads", s.handleAppDownloads)
 	api("GET /api/support", s.handleSupport)
 	api("POST /api/support/feedback", s.handleAppFeedback)
 	api("POST /api/support/snooze", s.handleFeedbackSnooze)

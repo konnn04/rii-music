@@ -4,6 +4,7 @@ import { fmtTime } from "@/lib/format";
 import { useToggleLike } from "@/lib/queries";
 import { IconButton, PlayButton } from "../ui/Button";
 import { Slider } from "../ui/Slider";
+import { SpeakerPicker } from "../SpeakerPicker";
 import { t } from "@/i18n";
 
 export function SeekBar({ np, compact }: { np?: boolean; compact?: boolean }) {
@@ -114,6 +115,7 @@ export function VolumeControl() {
           valueText={`${Math.round(shown)}%`}
         />
       </div>
+      {!remote && <SpeakerPicker />}
       <IconButton icon={muted || volume === 0 ? "volume-mute" : "volume"} label={muted ? t("ui.player.unmute") : t("ui.player.mute")} shortcut="M" onClick={ctl.toggleMute} size={20} className="!size-10" />
       <span className="w-9 text-caption tabular text-fg-muted" aria-hidden>
         {Math.round(shown)}%

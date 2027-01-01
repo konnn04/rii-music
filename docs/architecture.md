@@ -157,9 +157,13 @@ Files: `web/src/lib/lite.ts`, `styles/app.css`.
 
 ## Sound effects
 
-Files: `web/src/player/fx.ts`.
+Files: `web/src/player/fx.ts`, `enhance.ts`, `web/public/sound-enhance.js`, `web/src/player/speaker.ts`, `web/src/components/SpeakerPicker.tsx`.
 
 Web Audio chain between the master gain and the output: 10-band EQ with pre-gain, exciter (harmonic waveshaper on the 3.5 kHz+ band), bass shelf, crossfeed (bs2b-style), mid/side width, limiter. Per device in localStorage (`rii-fx`), bypassed when off. Not available in simple mode (no Web Audio).
+
+**Enhancer** (`enhance`, own switch, before the EQ; AudioWorklet `rii-enhance`, loaded the first time it is turned on). It delays the song by one FFT frame (1024 samples at 44.1/48 kHz) and only adds to it. *Highs:* the ~2 s average spectrum is searched for an encoder cliff (a drop over 20 dB within 1 kHz, between 9 and 18.5 kHz, nothing above). The band below the cliff is copied above it up to 20 kHz, lowered by the song's own slope. Copies shift by a multiple of 4 bins, which keeps phase with the N/4 hop. No cliff, nothing added. *Punch:* fast and slow envelopes in two bands (split at 160 Hz); attacks get up to +5 dB × strength. The limiter stays in even when the other effects are off. It posts `{cutoff, ready}` four times a second for the sound dialog. Test: `node web/src/player/enhance.test.ts`. Written for this project: the real-time open-source enhancers found are GPL or state no licence, and the neural ones (Apollo, AudioSR) work on whole files.
+
+**Speaker** (`rii-speaker`, per device): `engine.setSpeaker(id)` uses `AudioContext.setSinkId`, `<audio>.setSinkId` in simple mode, or a MediaStream into an `<audio>` element where the context can't be moved (Firefox). Browsers name speakers only after microphone permission, so the picker asks for it on request and closes the microphone at once; Firefox uses `selectAudioOutput`. An unplugged or refused speaker (permission given for one visit only) falls back to the system one (`using: false`, with a notice) and returns on `devicechange` or when the permission is given again. Hidden on phones and where unsupported.
 
 ## Karaoke
 

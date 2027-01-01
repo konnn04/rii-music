@@ -57,7 +57,10 @@
     content-visibility: auto;
     contain-intrinsic-size: auto 220px;
   }
-  /* Volume: the slider opens on hover (always there on touch screens). */
+  /* Volume: the slider and the speaker arrow open on hover (always there on touch screens). */
+  .vol-pick {
+    width: 24px;
+  }
   @media (hover: hover) {
     .vol-slider {
       width: 0;
@@ -65,9 +68,20 @@
       opacity: 0;
       transition: width 220ms var(--ease-out), opacity 160ms;
     }
-    .vol:is(:hover, [data-held], :has(.vol-slider :focus-visible)) .vol-slider {
+    .vol:is(:hover, [data-held], :has(.vol-slider :focus-visible), :has(.vol-pick[data-state="open"])) .vol-slider {
       width: 104px;
       padding: 0 4px;
+      opacity: 1;
+    }
+    .vol-pick {
+      width: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: width 220ms var(--ease-out), opacity 160ms;
+    }
+    .vol:is(:hover, [data-held], :has(:focus-visible)) .vol-pick,
+    .vol-pick[data-state="open"] {
+      width: 24px;
       opacity: 1;
     }
     /* Side panel: lyric buttons, album and genre only while the mouse is moving over it. */

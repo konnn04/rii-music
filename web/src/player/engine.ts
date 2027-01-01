@@ -54,6 +54,10 @@ class Engine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private fx: FxChain | null = null;
+  private speaker = ""; // output device id, "" = the system's
+  /** The saved speaker was refused when the sound started. */
+  onSpeakerLost: (() => void) | null = null;
+  private bridge: HTMLAudioElement | null = null; // see setSpeaker
   private remover: VocalRemover | null = null;
   private pitch: PitchShifter | null = null;
   private pitchLoading = false;
@@ -244,10 +248,51 @@ class Engine {
       this.applyMaster();
       this.applyKaraoke();
       this.slots.forEach((s) => this.applyNorm(s));
+      if (this.speaker)
+        this.routeSpeaker(this.speaker).catch(() => {
+          this.speaker = "";
+          this.onSpeakerLost?.();
+        });
     } catch (e) {
       console.warn("Web Audio unavailable, using simple mode", e);
       this.simple = true;
     }
+  }
+
+  // ── output device ────────────────────────────────────────────────────
+
+  /** Play through another speaker ("" = the system's default one). */
+  async setSpeaker(id: string) {
+    await this.routeSpeaker(id);
+    this.speaker = id; // also used when the audio graph is made later
+  }
+
+  private async routeSpeaker(id: string) {
+    if (this.simple) {
+      await Promise.all(this.slots.map((s) => s.el.setSinkId(id)));
+      return;
+    }
+    if (!this.ctx || !this.fx) return;
+    const ctx = this.ctx as AudioContext & { setSinkId?: (id: string) => Promise<void> };
+    if (ctx.setSinkId) return ctx.setSinkId(id);
+    // Firefox can't move the audio graph itself: send it through an <audio> element, which can be.
+    const out = this.fx.output;
+    if (!id) {
+      out.disconnect();
+      out.connect(ctx.destination);
+      this.bridge?.pause();
+      this.bridge = null;
+      return;
+    }
+    const el = this.bridge ?? new Audio();
+    await el.setSinkId(id);
+    if (this.bridge) return;
+    const dest = ctx.createMediaStreamDestination();
+    el.srcObject = dest.stream;
+    await el.play();
+    out.disconnect();
+    out.connect(dest);
+    this.bridge = el;
   }
 
   // ── karaoke ──────────────────────────────────────────────────────────

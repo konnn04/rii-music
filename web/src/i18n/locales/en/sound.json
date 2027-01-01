@@ -29,5 +29,30 @@
   "limiterHint": "Keeps peaks in check to prevent distortion when boosting EQ or bass.",
   "reset": "Reset",
   "note": "Applies to this device only. Requires Simple mode to be off (Settings → Playback).",
-  "settingsHint": "Equalizer, bass boost, exciter, headphone crossfeed. Saved for this device."
+  "settingsHint": "Sound enhancer, equalizer, bass boost, headphone crossfeed. Saved for this device.",
+  "enhance": {
+    "title": "Sound enhancer",
+    "hint": "Refills highs lost to compression and gives drums and beats more punch, live as you listen.",
+    "amount": "Strength",
+    "idle": "Play a song to see whether its highs were cut.",
+    "listening": "Checking this song…",
+    "restoring": "This song is cut at {khz} kHz. Refilling what is above.",
+    "full": "This song still has its highs. Only adding punch.",
+    "simple": "Not running: Simple mode is on (Settings → Playback)."
+  },
+  "speaker": {
+    "title": "Speaker",
+    "choose": "Choose speaker",
+    "hint": "Play through a different speaker or headphones than the rest of the computer. Saved for this device.",
+    "system": "System default",
+    "show": "Show other speakers",
+    "other": "Choose another speaker…",
+    "why": "Browsers only name speakers once the microphone is allowed. Nothing is recorded, and the microphone is turned off again at once.",
+    "denied": "Speakers can't be listed without microphone permission. Allow the microphone for this page in your browser.",
+    "noMic": "This computer has no microphone, so the browser won't list speakers. Change the speaker in the system settings.",
+    "failed": "Couldn't switch to this speaker",
+    "gone": "{name} was disconnected, using the system speaker",
+    "back": "Playing through {name} again",
+    "lost": "Can't play through {name} right now, using the system speaker. Choose it again from the speaker button."
+  }
 }

@@ -29,5 +29,30 @@
   "limiterHint": "Giữ mức âm lượng an toàn để tránh rè khi tăng EQ hoặc bass.",
   "reset": "Đặt lại",
   "note": "Áp dụng trên thiết bị này. Cần tắt Chế độ đơn giản (Cài đặt → Phát nhạc).",
-  "settingsHint": "Equalizer, tăng bass, làm sáng tiếng, crossfeed cho tai nghe. Lưu riêng cho thiết bị này."
+  "settingsHint": "Cường hoá âm thanh, equalizer, tăng bass, crossfeed cho tai nghe. Lưu riêng cho thiết bị này.",
+  "enhance": {
+    "title": "Cường hoá âm thanh",
+    "hint": "Bù dải cao bị mất khi nén và làm tiếng trống, nhịp nảy rõ hơn, xử lý ngay lúc phát.",
+    "amount": "Độ mạnh",
+    "idle": "Phát một bài để xem bài đó có bị mất dải cao không.",
+    "listening": "Đang nghe thử bài này…",
+    "restoring": "Bài này bị cắt ở {khz} kHz, đang bù phần phía trên.",
+    "full": "Bài này còn đủ dải cao, chỉ làm nảy nhịp.",
+    "simple": "Chưa chạy được vì đang bật Chế độ đơn giản (Cài đặt → Phát nhạc)."
+  },
+  "speaker": {
+    "title": "Loa phát",
+    "choose": "Chọn loa phát",
+    "hint": "Phát ra loa hoặc tai nghe khác với loa chung của máy. Lưu riêng cho thiết bị này.",
+    "system": "Theo hệ thống",
+    "show": "Hiện các loa khác",
+    "other": "Chọn loa khác…",
+    "why": "Trình duyệt chỉ cho xem tên loa khi được cấp quyền micro. App không ghi âm, micro tắt lại ngay.",
+    "denied": "Chưa có quyền micro nên chưa xem được danh sách loa. Hãy cho phép micro cho trang này trong trình duyệt.",
+    "noMic": "Máy không có micro nên trình duyệt không cho xem danh sách loa. Hãy đổi loa trong cài đặt hệ thống.",
+    "failed": "Không chuyển được sang loa này",
+    "gone": "Đã ngắt {name}, chuyển về loa hệ thống",
+    "back": "Đã phát lại qua {name}",
+    "lost": "Chưa phát được qua {name}, đang dùng loa hệ thống. Chọn lại ở nút loa."
+  }
 }

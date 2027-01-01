@@ -87,7 +87,7 @@ export function PlayerBar() {
 /** ⋯ of the player bar: the song's actions, Âm thanh and Hẹn giờ ngủ. */
 function PlayerMore() {
   const current = useViewEntry(); // the song on the bar, also when it plays on another device
-  const fxOn = useFx((s) => s.enabled);
+  const fxOn = useFx((s) => s.enabled || s.enhance);
   const karaokeOn = useKaraoke((s) => s.mode !== "off");
   const sleep = useSleepState();
   const [sound, setSound] = useState(false);

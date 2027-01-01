@@ -1,0 +1,27 @@
+{
+  "ask": "Get the {name} app for your computer",
+  "why": {
+    "windows": "Keeps playing from the tray, with media keys and the song on your taskbar.",
+    "mac": "Keeps playing with the window closed, with media keys and a mini player.",
+    "linux": "Keeps playing with the window closed, with media keys and a mini player."
+  },
+  "get": {
+    "windows": "Download for Windows",
+    "mac": "Download for Mac",
+    "linux": "Download for Linux",
+    "macArm": "Apple chip",
+    "macIntel": "Intel chip"
+  },
+  "whichMac": "See which chip you have in the Apple menu → About This Mac.",
+  "later": "Later",
+  "never": "Don't ask again",
+  "started": "Downloading the app",
+  "connect": "On first start, choose to connect to a server and enter {url}.",
+  "first": {
+    "windows": "If Windows shows a warning, click More info → Run anyway (the app isn't code-signed yet).",
+    "mac": "If your Mac blocks it, go to System Settings → Privacy & Security → Open Anyway (the app isn't code-signed yet).",
+    "linux": "Before opening it, allow the AppImage file to run as a program in its Properties."
+  },
+  "title": "Desktop app",
+  "version": "Version {version}, updates itself."
+}

@@ -151,6 +151,10 @@ Files: `web/src/lib/lite.ts`, `styles/app.css`.
 
 `support.go`; off until `FEEDBACK_WEBHOOK_URL` / `KOFI_URL` are set. Not to be confused with `/api/feedback`, the "don't like" of songs. `GET /api/support` tells the app what is on and whether to ask now (`due`): the user's `listen_events` add up to `FEEDBACK_AFTER_HOURS` and `users.feedback_next` has passed (0 = never asked, -1 = answered or declined, else Unix ms; "later" is 14 days). `POST /api/support/feedback` posts to the webhook from the server (Discord embed without mentions, Slack text, or plain JSON), so the address never reaches a browser or the log. The user's name and email are not sent, only an optional contact they type. A failed webhook leaves the reminder on.
 
+## Offering the desktop app
+
+`appdownload.go`: `GET /api/app/downloads` reads the version from the `desktop-latest` manifest, checks which installers that release really has (HEAD requests, since a platform's build can fail) and returns direct links. Kept in memory for an hour; when GitHub can't be reached the last answer stays and it asks again after 5 minutes. The file names must match what `.github/workflows/desktop.yml` publishes. In the web app `lib/appDownload.ts` picks the file from the user agent (Mac chip from `userAgentData`; Safari and Firefox hide it, so both files are offered). The card (`AppDownloadPrompt`) is never shown in the desktop app, in an installed PWA, on phones and tablets, or while the feedback card is due; the answer is in `rii-app-prompt` (a time 14 days ahead, or `never`).
+
 ## Admin limits
 
 `ServerSettings`: `autoplayTarget` (queue top-up, 10), `autoplayDownloads` (new songs per autoplay top-up, 6), `autoDlPerRun` (auto-download per run, 10), `playlistMax` (songs per playlist / album link, 200). The first two reach the player through `Settings.limits` (filled on read, never stored per user).

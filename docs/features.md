@@ -63,6 +63,7 @@
 
 ## Desktop app
 
+- On the web on a computer, a small card offers the app and downloads the right installer directly (Windows, Mac with Apple or Intel chip, Linux). Also in Settings → About.
 - Windows / macOS / Linux app with a local mode (no server, encrypted music folder) or as a client of a server; tray, autostart, media keys, mini player, taskbar buttons, notifications, self-update ([desktop.md](desktop.md)).
 
 ## Integrations
